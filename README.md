@@ -10,7 +10,7 @@ LinSecGuard is a Linux host audit tool with a Bash CLI and an optional Whiptail 
 [Releases](https://github.com/Ilia-Shakeri/LinSecGuard/releases)
 [MIT License](LICENSE)
 
-![LinSecGuard's real Whiptail menu showing its eight read-only choices](assets/dashboard.png)
+![LinSecGuard's real Whiptail menu showing nine read-only choices, including Lynis](assets/dashboard.png)
 
 *Dashboard captured from the program running in an Ubuntu CI terminal.*
 
@@ -55,7 +55,7 @@ Audit exit codes are `0` for complete, `1` for an SSH or file-permission finding
 
 ### Extended checks with Lynis
 
-Install [Lynis](https://cisofy.com/documentation/lynis/) from your distro, then run `./LinSecGuard.sh lynis`. The output shows Lynis's hardening index, tests run, warning and suggestion counts, and known check IDs. Use `--format json` for automation or `--report FILE` to summarize a completed Lynis report offline. See [Lynis operation and exits](docs/OPERATIONS.md#lynis).
+Install [Lynis](https://cisofy.com/documentation/lynis/) from your distro. In the Whiptail menu, choose **Extended host audit (Lynis)**. You can also run `./LinSecGuard.sh lynis` from the CLI. The report shows the hardening index, tests run, warning and suggestion counts, and known check IDs. Use `--format json` for automation or `--report FILE` to read a saved report offline. See [Lynis operation and exits](docs/OPERATIONS.md#lynis).
 
 ## Plan a change
 
