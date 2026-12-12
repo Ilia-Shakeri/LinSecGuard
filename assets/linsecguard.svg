@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">LinSecGuard</title>
+  <desc id="description">A terminal prompt inside a dark shield with a mint border.</desc>
+  <defs>
+    <linearGradient id="face" x1="20" y1="18" x2="109" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172c3c"/>
+      <stop offset="1" stop-color="#08131f"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="19" y1="12" x2="108" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9bf2d4"/>
+      <stop offset="1" stop-color="#31bf9a"/>
+    </linearGradient>
+  </defs>
+  <path d="M64 9 109 26v28c0 31-17 52-45 65C36 106 19 85 19 54V26Z"
+        fill="url(#face)" stroke="url(#edge)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M64 20 99 33v21c0 23-11 41-35 54-24-13-35-31-35-54V33Z"
+        fill="none" stroke="#defaf0" stroke-opacity=".15" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="m44 47 15 14-15 14m22 0h18"
+        fill="none" stroke="#a8f4dc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
