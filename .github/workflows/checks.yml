@@ -13,10 +13,76 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Bash syntax
         run: |
           bash -n LinSecGuard.sh
           bash -n lib/admin.sh
           bash -n tests/checks.sh
+      - name: ShellCheck
+        run: shellcheck --external-sources --check-sourced LinSecGuard.sh tests/checks.sh
       - name: Check fixtures
         run: bash tests/checks.sh
+
+  native:
+    name: Native smoke (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install host tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends openssh-server ufw iproute2
+          sudo install -d -m 0755 /run/sshd
+          sudo ssh-keygen -A
+      - name: Read native host state
+        run: |
+          ./LinSecGuard.sh --help
+          bash LinSecGuard.sh menu </dev/null
+          status=0
+          ssh_output=$(sudo bash LinSecGuard.sh ssh) || status=$?
+          test "$status" -le 1
+          grep -q '^PermitRootLogin: ' <<< "$ssh_output"
+          sudo bash LinSecGuard.sh firewall
+          ./LinSecGuard.sh services
+          scan_root=$(mktemp -d)
+          trap 'rmdir -- "$scan_root"' EXIT
+          ./LinSecGuard.sh permissions "$scan_root"
+          ./LinSecGuard.sh ports
+          sudo bash LinSecGuard.sh auth
+          ./LinSecGuard.sh updates
+      - name: Apply and verify on disposable runner
+        run: |
+          target=$(mktemp)
+          trap 'rm -f -- "$target"' EXIT
+          chmod 0777 "$target"
+          ./LinSecGuard.sh manage --apply permissions "$target"
+          test "$(stat -c '%a' "$target")" = 775
+
+          unit=linsecguard-smoke.service
+          sudo systemd-run --unit="$unit" /usr/bin/sleep 120
+          sudo bash LinSecGuard.sh manage --apply service status "$unit"
+          sudo bash LinSecGuard.sh manage --apply --local-console service stop "$unit"
+          if systemctl is-active --quiet "$unit"; then
+            echo 'Smoke service remained active' >&2
+            exit 1
+          fi
+
+          port=56381
+          sudo bash LinSecGuard.sh manage --apply firewall allow-port tcp "$port"
+          sudo ufw show added > "$RUNNER_TEMP/ufw-added"
+          grep -Fx "ufw allow $port/tcp" "$RUNNER_TEMP/ufw-added"
+          sudo bash LinSecGuard.sh manage --apply --local-console firewall remove-port tcp "$port"
+          sudo ufw show added > "$RUNNER_TEMP/ufw-added"
+          if grep -Fxq "ufw allow $port/tcp" "$RUNNER_TEMP/ufw-added"; then
+            echo 'Smoke rule remained configured' >&2
+            exit 1
+          fi

@@ -31,4 +31,4 @@ The default settings file is `LinSecGuard.conf` next to the script. Use `--confi
 
 The CLI can also manage a named systemd service, adjust individual UFW rules, and run a package manager upgrade. Service stops, restarts, disables, UFW allow-rule removal, and source blocks require a local console and `--local-console`. Keep using the host tools for SSH edits, firewall setup, and reboot decisions. See [operations](docs/OPERATIONS.md).
 
-Run `bash tests/checks.sh` on Linux for fixture tests. See the [upgrade map](ROADMAP.md) and [MIT license](LICENSE).
+Run `bash tests/checks.sh` on Linux for fixture tests. The GitHub workflow also runs ShellCheck and exercises the native tools on Ubuntu 22.04 and 24.04 runners. See the [upgrade map](ROADMAP.md) and [MIT license](LICENSE).
