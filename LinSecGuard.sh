@@ -315,6 +315,12 @@ Check exit codes: 0 completed, 1 findings, 2 incomplete or invalid use.
 HELP
 }
 
+check_lynis() {
+    # shellcheck source=lib/lynis.sh
+    source "$script_dir/lib/lynis.sh" || { die 'Could not load the Lynis integration'; return; }
+    lynis_command "$@"
+}
+
 menu() {
     local selection path status
     while true; do
@@ -381,9 +387,7 @@ main() {
         return
     fi
     if [[ $subcommand == lynis ]]; then
-        # shellcheck source=lib/lynis.sh
-        source "$script_dir/lib/lynis.sh" || { die 'Could not load the Lynis integration'; return; }
-        lynis_command "$@"
+        check_lynis "$@"
         return
     fi
     load_config "$config" || return 2

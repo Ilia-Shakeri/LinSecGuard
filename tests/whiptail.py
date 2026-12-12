@@ -11,6 +11,7 @@ import sys
 import termios
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pyte
 
@@ -20,7 +21,7 @@ def read_until(terminal, screen, stream, *markers):
     while True:
         remaining = max(0, deadline - time.monotonic())
         if not select.select([terminal], [], [], remaining)[0]:
-            raise RuntimeError(f"dashboard did not display {markers!r}")
+            raise RuntimeError(f"dashboard did not display {markers!r}\n" + "\n".join(screen.display))
         stream.feed(os.read(terminal, 4096))
         display = "\n".join(screen.display)
         if all(marker in display for marker in markers):
@@ -40,11 +41,12 @@ def write_capture(screen, destination):
     Path(destination).write_text(json.dumps(cells), encoding="utf-8")
 
 
-def smoke(destination):
+def smoke(destination, fixture_dir):
     child, terminal = pty.fork()
     if child == 0:
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
         os.environ["TERM"] = "xterm"
+        os.environ["PATH"] = fixture_dir + os.pathsep + os.environ["PATH"]
         os.execl("./LinSecGuard.sh", "./LinSecGuard.sh", "tui")
 
     try:
@@ -52,10 +54,14 @@ def smoke(destination):
         stream = pyte.ByteStream(screen)
         # The launcher uses the C locale, so Whiptail sends DEC line graphics.
         stream.use_utf8 = False
-        read_until(terminal, screen, stream, "Choose a read-only host check", "Full audit", "Exit")
+        read_until(terminal, screen, stream, "Choose a read-only host check", "Extended host audit (Lynis)", "Exit")
         write_capture(screen, destination)
         os.write(terminal, b"\r")
         read_until(terminal, screen, stream, "LinSecGuard | ssh", "Check exit:")
+        os.write(terminal, b"\x1b")
+        read_until(terminal, screen, stream, "Choose a read-only host check", "Exit")
+        os.write(terminal, b"\x1bOB" * 8 + b"\r")
+        read_until(terminal, screen, stream, "LinSecGuard | lynis", "Hardening index: 78/100", "Check exit: 1")
         os.write(terminal, b"\x1b")
         read_until(terminal, screen, stream, "Choose a read-only host check", "Exit")
         os.write(terminal, b"\x1b")
@@ -78,4 +84,14 @@ def smoke(destination):
 
 
 if __name__ == "__main__":
-    smoke(sys.argv[1])
+    with TemporaryDirectory() as fixture_dir:
+        fixture = Path(fixture_dir) / "lynis"
+        fixture.write_text(
+            "#!/bin/sh\n"
+            "test \"$1 $2\" = 'audit system' || exit 64\n"
+            "printf '%s\\n' hardening_index=78 lynis_tests_done=171 "
+            "'warning[]=AUTH-1234|fixture' finish=true > \"${11}\"\n",
+            encoding="ascii",
+        )
+        fixture.chmod(0o700)
+        smoke(sys.argv[1], fixture_dir)

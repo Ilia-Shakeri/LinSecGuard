@@ -14,7 +14,7 @@ Run `doctor` to check the platform, config, core tools, and optional feature too
 
 ## Lynis
 
-Run `./LinSecGuard.sh lynis` with Lynis installed to use its extended checks on the current host. The wrapper uses the current user's permissions. Lynis can skip privileged checks when run as a regular user. The wrapper disables plugins and Lynis's version lookup, writes raw log and report data to a private temporary directory, and removes those files on exit. [CISOfy Lynis guide](https://cisofy.com/documentation/lynis/)
+Choose **Extended host audit (Lynis)** in the main Whiptail menu or run `./LinSecGuard.sh lynis`. Both use the installed Lynis to check the current host. The wrapper uses the current user's permissions. Lynis can skip privileged checks when run as a regular user. The wrapper disables plugins and Lynis's version lookup, writes raw log and report data to a private temporary directory, and removes those files on exit. [CISOfy Lynis guide](https://cisofy.com/documentation/lynis/)
 
 To keep a raw report for investigation, run Lynis separately. Import a completed report with `./LinSecGuard.sh lynis --report FILE --format json`. The summary exposes only counts, the Lynis hardening index, and recognized test IDs. It uses its own JSON schema and works without Lynis installed. Exit 0 means no warnings in the report, 1 means warnings, and 2 means the scan or input was unusable. Suggestions alone return 0.
 

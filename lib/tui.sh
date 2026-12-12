@@ -13,7 +13,7 @@ show_dashboard() (
     while true; do
         status=0
         choice=$(whiptail --title 'LinSecGuard' --cancel-button Exit --output-fd 3 \
-            --menu 'Choose a read-only host check' 21 72 8 \
+            --menu 'Choose a read-only host check' 21 72 9 \
             ssh 'SSH configuration defaults' \
             firewall 'Firewall status and rules' \
             services 'Running services' \
@@ -21,17 +21,22 @@ show_dashboard() (
             ports 'Listening sockets' \
             auth 'SSH login failures' \
             updates 'Pending package updates' \
-            audit 'Full audit' 3>&1 1>&2) || status=$?
+            audit 'Full audit' \
+            lynis 'Extended host audit (Lynis)' 3>&1 1>&2) || status=$?
         case $status in
             1|255) return 0 ;;
             0) ;;
             *) die "Whiptail menu failed (exit $status)"; return ;;
         esac
 
+        if [[ $choice == lynis ]] && has lynis; then
+            printf '\nRunning the local Lynis audit...\n' >&2
+        fi
         {
             case $choice in
                 permissions) check_permissions "$path" || status=$? ;;
                 audit) run_audit "$path" || status=$? ;;
+                lynis) check_lynis || status=$? ;;
                 ssh|firewall|services|ports|auth|updates) "check_$choice" || status=$? ;;
                 *) die 'Dashboard returned an unknown check'; return ;;
             esac
