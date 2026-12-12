@@ -107,6 +107,8 @@ run 0 --config cfg ssh
 contains 'SSH port: 2222'
 [[ ! -e sentinel ]]
 ROOT_LOGIN=yes run 1 --config cfg ssh
+printf 'SSH_PORT=""\n' > cfg
+run 0 --config cfg ssh
 printf 'SSH_PORT=2223\n' > cfg
 run 1 --config cfg ssh
 contains 'omit expected port'

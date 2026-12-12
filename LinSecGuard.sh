@@ -28,8 +28,9 @@ load_config() {
         fi
         key=${BASH_REMATCH[1]}
         value=${BASH_REMATCH[2]}
-        if [[ $value == \"*\" && ${#value} -ge 2 ]]; then
-            value=${value:1:-1}
+        if [[ $value == \"*\" ]]; then
+            value=${value#\"}
+            value=${value%\"}
         fi
         case $key in
             SSH_PORT)

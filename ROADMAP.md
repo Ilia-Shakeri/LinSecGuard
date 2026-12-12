@@ -8,8 +8,8 @@ Each step gets its own test run, documentation update, and commit. Push the comm
 | 2. CLI and check engine | Keep the Bash launcher and menu. Add a noninteractive CLI, read-only checks, plain settings, and explicit results. Replace legacy logging and fix each check. | Bash syntax, help, and menu EOF passed in Git Bash. [Linux fixtures](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958046099) passed on `c226d35`. | Done |
 | 3. Admin workflows | Add explicit commands for services, file modes, UFW rules, and updates. Document SSH and firewall bootstrap through native tools. | [Linux fixtures](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958337500) passed on `58f6f8f`. They cover arguments, dry runs, errors, console guards, and file types. | Done |
 | 4. Test and build gates | Add ShellCheck and native Ubuntu smoke checks to Linux CI. | [Lint, fixtures, and both native jobs](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958665621) passed on `2a5b57a` after correcting the lint failure on the [first run](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958496998). | Done |
-| 5. Brand and docs | Create an original terminal-shield mark. Rewrite the README and document config, operation, limits, and contribution steps. | Rendered the artwork at 104 pixels on light and dark backgrounds. Checked local links and exercised the CLI examples. | Done |
-| 6. Final review | Score the result, list remaining issues, fix them, and repeat until the evidence supports a score above 95. | Re-run lint, regression fixtures, and native smoke checks. | Review found four issues at 88/100. Fixed journal visibility, trailing-slash symlinks, inactive unit status, and config discovery under CDPATH. |
+| 5. Brand and docs | Create an original terminal-shield mark. Rewrite the README and document config, operation, limits, and contribution steps. | Rendered the artwork at 104 pixels on light and dark backgrounds. Checked links and examples. [All hosted jobs](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958832636) passed on `4bcbba5`. | Done |
+| 6. Final review | Score the result, list remaining issues, fix them, and repeat until the evidence supports a score above 95. | [All hosted jobs](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48959064585) passed on `35e688d`. The final checkpoint runs the same gates with the quote-parsing fix. | Fixed journal visibility, trailing-slash symlinks, inactive unit status, config discovery under CDPATH, and legacy Bash quote parsing. |
 
 ## Baseline findings
 
@@ -35,3 +35,12 @@ Each step gets its own test run, documentation update, and commit. Push the comm
 | Documentation, compatibility, and maintainability | 20 |
 
 Use the 100-point total for the final score and divide by ten for the infrastructure and code score. Deduct for unverified acceptance gates and unresolved defects.
+
+The final target is **96/100 (9.6/10)** when the [full workflow](https://github.com/Ilia-Shakeri/LinSecGuard/actions/workflows/checks.yml?query=branch%3Amain) is green on the final checkpoint.
+
+| Area | Result | Remaining limits |
+| --- | ---: | --- |
+| CLI behavior and check accuracy | 24/25 | SSH inspection covers defaults. The firewall report selects one installed backend. |
+| Host change safety and honest failure handling | 29/30 | The local-console flag depends on the operator's attestation when elevation removes session variables. |
+| Tests, reproducibility, and CI evidence | 23/25 | Native host checks cover two Ubuntu versions. DNF/YUM and older Bash runtimes lack native job coverage. |
+| Documentation, compatibility, and maintainability | 20/20 | The README, operations guide, and contributor guide document commands, failure modes, and scope. |
