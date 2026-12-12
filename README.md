@@ -81,3 +81,5 @@ The first command prints a plan. The second clears the world-write bit. Other co
 LinSecGuard began as a first Bash project. The rewrite shares one check engine across the CLI and both menus. It uses Python for JSON validation and safe file-mode changes. GitHub Actions runs ShellCheck, fixture tests, native Ubuntu host checks, Fedora DNF5, real Whiptail navigation, and a real Lynis audit on Ubuntu. Releases run the same gates and ship a reproducible archive with a checksum.
 
 See the [roadmap](ROADMAP.md) for milestones, the [enterprise adoption plan](docs/ENTERPRISE.md) for fleet work, the [contributor guide](CONTRIBUTING.md) to run tests, and the [release notes](docs/RELEASE-NOTES.md) for the latest changes.
+
+The [support matrix](docs/SUPPORT.md) lists what CI runs on each distro and where audit privileges matter.

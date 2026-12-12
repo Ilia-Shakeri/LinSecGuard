@@ -61,6 +61,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends lynis
       - name: Verify a real local Lynis audit
         run: |
+          dpkg-query -W lynis
           status=0
           timeout --kill-after=10s 240s ./LinSecGuard.sh lynis --format json > "$RUNNER_TEMP/lynis-summary.json" || status=$?
           python3 - "$status" "$RUNNER_TEMP/lynis-summary.json" <<'PY'
@@ -86,7 +87,9 @@ jobs:
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get install -y --no-install-recommends whiptail python3-pyte
       - name: Drive Whiptail through a pseudoterminal
-        run: /usr/bin/python3 tests/whiptail.py "$RUNNER_TEMP/tui-screen.json"
+        run: |
+          dpkg-query -W whiptail python3-pyte
+          /usr/bin/python3 tests/whiptail.py "$RUNNER_TEMP/tui-screen.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: dashboard-screen
@@ -104,6 +107,7 @@ jobs:
         run: |
           docker run --rm --volume "$PWD:/repo:ro" --workdir /repo \
             registry.fedoraproject.org/fedora:44 bash -euc '
+              rpm -q bash dnf5
               dnf5 --refresh makecache
               bash tests/portable.sh
               ./LinSecGuard.sh updates
@@ -129,6 +133,7 @@ jobs:
           sudo ssh-keygen -A
       - name: Read native host state
         run: |
+          dpkg-query -W bash openssh-server ufw iproute2
           ./LinSecGuard.sh --help
           bash LinSecGuard.sh menu </dev/null
           status=0
@@ -175,6 +180,7 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         run: |
           sudo apt-get install -y --no-install-recommends ansible-core
+          dpkg-query -W ansible-core
           scan_root=$(mktemp -d)
           trap 'rmdir -- "$scan_root"' EXIT
           ansible-playbook -i 'localhost,' -c local docs/examples/fleet-audit.yml \
