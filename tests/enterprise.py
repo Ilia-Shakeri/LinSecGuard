@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,8 +26,8 @@ class EnterpriseTests(unittest.TestCase):
             },
         }
 
-    def save_policy(self):
-        self.policy.write_text(json.dumps({"schema_version": 1, "rules": self.rules}))
+    def save_policy(self, **fields):
+        self.policy.write_text(json.dumps({"schema_version": 1, "rules": self.rules, **fields}))
 
     def save_report(self, permissions=0, ports=0):
         self.report.write_text(json.dumps({
@@ -66,6 +67,27 @@ class EnterpriseTests(unittest.TestCase):
         self.save_report()
         self.policy.write_text('{"schema_version":1,"schema_version":1,"rules":{}}')
         with self.assertRaisesRegex(ValueError, "repeated"):
+            evaluate(self.report, self.policy)
+
+    def test_exception_expires_and_never_waives_unavailable(self):
+        self.save_policy(exceptions={
+            "permissions": {"owner": "example-owner", "reason": "example-reason", "expires_on": "2030-01-02"},
+        })
+        self.save_report(permissions=1)
+        active = evaluate(self.report, self.policy, today=date(2030, 1, 1))
+        self.assertEqual(active["exit_code"], 0)
+        self.assertEqual(active["rules"][0]["decision"], "excepted")
+        self.assertNotIn("example-owner", json.dumps(active))
+        expired = evaluate(self.report, self.policy, today=date(2030, 1, 2))
+        self.assertEqual(expired["exit_code"], 1)
+        self.assertEqual(expired["rules"][0]["exception"], "expired")
+        self.save_report(permissions=2)
+        self.assertEqual(evaluate(self.report, self.policy, today=date(2030, 1, 1))["exit_code"], 2)
+
+    def test_exception_requires_all_fields(self):
+        self.save_report(permissions=1)
+        self.save_policy(exceptions={"permissions": {"owner": "", "reason": "sample", "expires_on": "2030-01-02"}})
+        with self.assertRaisesRegex(ValueError, "invalid policy exception"):
             evaluate(self.report, self.policy)
 
 
