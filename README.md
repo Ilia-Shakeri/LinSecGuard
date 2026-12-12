@@ -1,56 +1,28 @@
 # LinSecGuard
 
-See the [upgrade map](ROADMAP.md) for the audit, planned work, and verification gates.
+LinSecGuard is a Bash tool for reviewing the state of a Linux host. The menu and CLI run the same seven read-only checks.
 
-## Overview
-**LinSecGuard** (Linux Security Guard) is a powerful script designed to automate essential system security and administration tasks. It streamlines the process of checking and configuring SSH settings, firewalls, running services, file permissions, open ports, login attempts, and system updates. With a user-friendly interface and comprehensive logging, LinSecGuard makes system administration efficient and accessible.
-
-## Features
-### SSH Settings
-- Ensure SSH is installed and running
-- Disable root login for enhanced security
-- Option to change the default SSH port
-
-### Firewall Configuration
-- Check and install UFW (Uncomplicated Firewall)
-- Configure default firewall rules
-- Allow custom user-defined ports
-
-### Running Services
-- List and manage running services
-- Options to stop, restart, enable, or disable services
-
-### File Permissions
-- Identify and fix insecure file permissions
-- User-friendly prompts for fixing specific files
-
-### Open Ports
-- Scan for open ports and manage them
-- Close specific ports or open new ones
-- View detailed process information for open ports
-
-### Login Attempts
-- Check failed login attempts and block suspicious IPs
-- Filter logs by username or IP address
-
-### System Updates
-- Check and install system updates
-- Option to reboot after updates
-- Check for security updates
-
-### Logging
-The script maintains a detailed log file to track actions and changes. The log file is managed to ensure it doesn't exceed 1000 lines, maintaining a clean and readable log history.
-
-### Contribution
-Feel free to fork this repository, create issues, and submit pull requests. Your contributions are welcome and appreciated!
-
-### Configuration
-Before running the script, ensure you have a configuration file named LinSecGuard.conf in the same directory. This file should contain your custom settings.
-
-## Installation
-Clone the repository and navigate to the project directory:
 ```bash
 git clone https://github.com/Ilia-Shakeri/LinSecGuard.git
 cd LinSecGuard
-chmod +x LinSecGuard.sh
-./LinSecGuard.sh
+bash LinSecGuard.sh --help
+bash LinSecGuard.sh audit /home
+```
+
+Run `bash LinSecGuard.sh` for the menu. A check exits with 0 when it completes without a flagged finding, 1 for an SSH or file-permission finding, or 2 for an incomplete check or invalid input. A full audit runs every check and returns the highest status.
+
+| Command | Scope |
+| --- | --- |
+| `ssh` | Effective OpenSSH defaults and optional expected port |
+| `firewall` | Rules or status from a supported local firewall tool |
+| `services` | Running systemd services |
+| `permissions [PATH]` | World-writable regular files below the supplied path |
+| `ports` | Local TCP and UDP listening sockets |
+| `auth [user\|ip VALUE]` | Ten recent matching SSH password failures from an accessible log source |
+| `updates` | Available changes using locally cached package metadata |
+
+Use Bash 4+ on Linux. Each command reports a missing dependency or failed inspection. Access to firewall rules, SSH defaults, and authentication logs depends on host permissions. Reports go to stdout and errors to stderr. Keep captured output private because it can disclose host details.
+
+The default settings file is `LinSecGuard.conf` next to the script. Use `--config FILE` before the command to choose another. Set `SSH_PORT` to an expected port or leave it blank. An older `LOG_FILE` entry is accepted for migration.
+
+Run `bash tests/checks.sh` on Linux for fixture tests. See the [upgrade map](ROADMAP.md) and [MIT license](LICENSE).
