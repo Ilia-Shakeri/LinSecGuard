@@ -47,7 +47,7 @@ load_config() {
 }
 
 check_ssh() {
-    local sshd settings key value root= port_match=false
+    local sshd settings key value root='' port_match=false
     sshd=$(type -P sshd) || { die 'sshd is unavailable'; return; }
     settings=$("$sshd" -T) || { die 'Could not read effective SSH defaults'; return; }
     while read -r key value; do
@@ -81,7 +81,8 @@ check_firewall() {
         nft list ruleset || { die 'nftables status failed'; return; }
     elif has iptables && has ip6tables; then
         printf 'iptables IPv4 and IPv6 filter rules\n'
-        iptables -S && ip6tables -S || { die 'iptables status failed'; return; }
+        iptables -S || { die 'IPv4 filter status failed'; return; }
+        ip6tables -S || { die 'IPv6 filter status failed'; return; }
     else
         die 'No supported firewall status tool found'
     fi
@@ -103,13 +104,13 @@ print_writable_files() {
 }
 
 check_permissions() {
-    local path=${1:-/home} result
+    local path=${1:-/home} scan_status
     [[ $path == /* ]] || path=./$path
     [[ ! -L $path && -e $path ]] || { die "Path is missing or is a symlink: $path"; return; }
     find -P "$path" -type f -perm -0002 -printf '%m %p\0' | print_writable_files
-    result=("${PIPESTATUS[@]}")
-    (( result[0] == 0 )) || { die 'Permission scan was incomplete'; return; }
-    (( result[1] == 0 )) || return 1
+    scan_status=("${PIPESTATUS[@]}")
+    (( scan_status[0] == 0 )) || { die 'Permission scan was incomplete'; return; }
+    (( scan_status[1] == 0 )) || return 1
     printf 'No world-writable regular files found.\n'
 }
 

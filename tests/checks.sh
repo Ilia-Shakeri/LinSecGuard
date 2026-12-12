@@ -94,6 +94,8 @@ rm bin/netstat
 run 2 ports
 ln -s "$work/mock" bin/ss
 
+# The fixture must include literal shell syntax, which the config parser must ignore.
+# shellcheck disable=SC2016
 printf 'LOG_FILE="$(touch sentinel)"\r\nSSH_PORT="2222"' > cfg
 run 0 --config cfg ssh
 contains 'SSH port: 2222'
