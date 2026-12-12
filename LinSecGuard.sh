@@ -309,6 +309,7 @@ Commands
   compare [--format text|json] BEFORE AFTER
                         Show drift between JSON summaries (Python 3)
   policy REPORT RULES   Evaluate a fleet summary against a policy (Python 3)
+  export REPORT         Export a fleet summary to CSV (Python 3)
   doctor                Check config and tool availability
   lynis [--report FILE] [--format text|json]
                         Run Lynis locally or summarize an existing Lynis report
@@ -399,6 +400,12 @@ main() {
         (( $# == 2 )) || { die 'policy needs a report and a policy file'; return; }
         has python3 || { die 'Install Python 3 to evaluate a policy'; return; }
         python3 "$script_dir/lib/policy.py" "$@"
+        return
+    fi
+    if [[ $subcommand == export ]]; then
+        (( $# == 1 )) || { die 'export needs one audit report'; return; }
+        has python3 || { die 'Install Python 3 to export audit reports'; return; }
+        python3 "$script_dir/lib/export.py" "$@"
         return
     fi
     if [[ $subcommand == doctor ]]; then

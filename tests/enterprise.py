@@ -1,5 +1,7 @@
 """Local contract tests for the enterprise workflow."""
 
+import csv
+import io
 import json
 import sys
 import tempfile
@@ -12,6 +14,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 from policy import evaluate
 from compare import build_drift, drift_state
+from export import export_summary
 
 
 class EnterpriseTests(unittest.TestCase):
@@ -102,6 +105,18 @@ class EnterpriseTests(unittest.TestCase):
         self.assertEqual(changes["exit_code"], 1)
         self.assertEqual(drift_state(0, 1), "new")
         self.assertEqual(drift_state(1, 1), "open")
+
+    def test_csv_export_uses_only_validated_fields(self):
+        self.save_report(permissions=1, ports=2)
+        output = io.StringIO()
+        export_summary(self.report, output)
+        rows = list(csv.DictReader(io.StringIO(output.getvalue())))
+        self.assertEqual(rows[1], {
+            "profile": "quick", "filesystem_scope": "single", "check": "permissions",
+            "status": "finding", "exit_code": "1",
+        })
+        self.assertEqual(rows[2]["status"], "incomplete")
+        self.assertNotIn(str(self.root), output.getvalue())
 
 
 if __name__ == "__main__":
