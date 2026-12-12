@@ -200,8 +200,14 @@ check_updates() {
 }
 
 run_audit() {
-    local check status result=0
-    for check in ssh firewall services permissions ports auth updates; do
+    local check status result=0 profile=${2:-full}
+    local -a checks
+    case $profile in
+        quick) checks=(services permissions ports) ;;
+        full) checks=(ssh firewall services permissions ports auth updates) ;;
+        *) die 'Audit profile must be quick or full'; return ;;
+    esac
+    for check in "${checks[@]}"; do
         printf '\n[%s]\n' "$check"
         status=0
         if [[ $check == permissions ]]; then
@@ -212,6 +218,18 @@ run_audit() {
         if (( status > result )); then result=$status; fi
     done
     return "$result"
+}
+
+audit_command() {
+    local profile=full
+    if [[ ${1-} == --profile ]]; then
+        (( $# >= 2 )) || { die '--profile needs quick or full'; return; }
+        profile=$2
+        shift 2
+    fi
+    if [[ ${1-} == -- ]]; then shift; fi
+    (( $# <= 1 )) || { die 'audit accepts one scan path'; return; }
+    run_audit "${1:-/home}" "$profile"
 }
 
 usage() {
@@ -229,7 +247,8 @@ Commands
   auth [--log-file FILE] [user|ip VALUE]
                         Show up to 10 matching SSH password failures
   updates               Check for updates using local package metadata
-  audit [PATH]          Run all seven checks
+  audit [--profile quick|full] [PATH]
+                        Run a quick scan or all seven checks (default)
   help                  Show this help
   --version             Show the installed version
 
@@ -302,10 +321,11 @@ main() {
             (( $# == 0 )) || { die "$subcommand takes no arguments"; return; }
             if [[ $subcommand == menu ]]; then menu; else "check_$subcommand"; fi
             ;;
-        permissions|audit)
+        permissions)
             (( $# <= 1 )) || { die "$subcommand accepts one path"; return; }
-            if [[ $subcommand == audit ]]; then run_audit "$@"; else check_permissions "$@"; fi
+            check_permissions "$@"
             ;;
+        audit) audit_command "$@" ;;
         auth) check_auth "$@" ;;
         tui)
             (( $# <= 1 )) || { die 'tui accepts one path'; return; }

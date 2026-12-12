@@ -243,6 +243,11 @@ run 0 updates
 UPDATE_EXIT=1 run 2 updates
 run 1 audit tree
 contains '[updates]'
+run 1 audit --profile quick tree
+[[ $output == *'[services]'*'[permissions]'*'[ports]'* ]]
+[[ $output != *'[ssh]'* && $output != *'[updates]'* ]]
+run 2 audit --profile invalid tree
+run 2 audit --profile
 rm bin/systemctl
 run 2 audit tree
 contains '[updates]'

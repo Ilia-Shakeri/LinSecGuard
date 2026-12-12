@@ -2,6 +2,8 @@
 
 Use `./LinSecGuard.sh tui /path/to/check` in an interactive terminal with Whiptail installed. The dashboard shares the CLI checks and returns to the menu after each report. Choose Exit or press Esc to leave. [Whiptail manual](https://manpages.debian.org/testing/whiptail/whiptail.1.en.html)
 
+Use `audit --profile quick PATH` for services, file permissions, and listeners. Use `audit --profile full PATH` for all seven checks. With no profile flag, the audit uses `full`.
+
 ## Plan and apply
 
 Work from a trusted checkout. Read the audit before applying changes. Each invocation targets one service, file, or firewall rule. Package upgrades follow the package manager's own prompts and results.
