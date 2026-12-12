@@ -106,14 +106,24 @@ print_writable_files() {
 
 check_permissions() {
     local path=${1:-/home} scan_status
+    local -a find_scope=()
+    if [[ ${2-} == single ]]; then find_scope=(-xdev); fi
     [[ $path == /* ]] || path=./$path
     while [[ $path != / && $path == */ ]]; do path=${path%/}; done
     [[ ! -L $path && -e $path ]] || { die "Path is missing or is a symlink: $path"; return; }
-    find -P "$path" -type f -perm -0002 -printf '%m %p\0' | print_writable_files
+    find -P "$path" "${find_scope[@]}" -type f -perm -0002 -printf '%m %p\0' | print_writable_files
     scan_status=("${PIPESTATUS[@]}")
     (( scan_status[0] == 0 )) || { die 'Permission scan was incomplete'; return; }
     (( scan_status[1] == 0 )) || return 1
     printf 'No world-writable regular files found.\n'
+}
+
+permissions_command() {
+    local scope=all
+    if [[ ${1-} == --one-file-system ]]; then scope=single; shift; fi
+    if [[ ${1-} == -- ]]; then shift; fi
+    (( $# <= 1 )) || { die 'permissions accepts one scan path'; return; }
+    check_permissions "${1:-/home}" "$scope"
 }
 
 check_ports() {
@@ -200,12 +210,12 @@ check_updates() {
 }
 
 run_audit_check() {
-    if [[ $1 == permissions ]]; then check_permissions "$2"; else "check_$1"; fi
+    if [[ $1 == permissions ]]; then check_permissions "$2" "$3"; else "check_$1"; fi
 }
 
 run_audit() {
     local check status result=0 profile=${2:-full} format=${3:-text} separator=''
-    local path=${1:-/home}
+    local path=${1:-/home} scope=${4:-all}
     local -a checks
     case $profile in
         quick) checks=(services permissions ports) ;;
@@ -213,17 +223,17 @@ run_audit() {
         *) die 'Audit profile must be quick or full'; return ;;
     esac
     if [[ $format == json ]]; then
-        printf '{"schema_version":1,"profile":"%s","checks":[' "$profile"
+        printf '{"schema_version":1,"profile":"%s","filesystem_scope":"%s","checks":[' "$profile" "$scope"
     fi
     for check in "${checks[@]}"; do
         status=0
         if [[ $format == json ]]; then
-            run_audit_check "$check" "$path" >/dev/null 2>&1 || status=$?
+            run_audit_check "$check" "$path" "$scope" >/dev/null 2>&1 || status=$?
             printf '%s{"check":"%s","exit_code":%d}' "$separator" "$check" "$status"
             separator=,
         else
             printf '\n[%s]\n' "$check"
-            run_audit_check "$check" "$path" || status=$?
+            run_audit_check "$check" "$path" "$scope" || status=$?
         fi
         if (( status > result )); then result=$status; fi
     done
@@ -232,7 +242,7 @@ run_audit() {
 }
 
 audit_command() {
-    local profile='' format=''
+    local profile='' format='' scope=all
     while (( $# )); do
         case $1 in
             --profile)
@@ -251,13 +261,18 @@ audit_command() {
                 format=$2
                 shift 2
                 ;;
+            --one-file-system)
+                [[ $scope == all ]] || { die 'Pass --one-file-system only once'; return; }
+                scope=single
+                shift
+                ;;
             --) shift; break ;;
             --*) die "Unknown audit option: $1"; return ;;
             *) break ;;
         esac
     done
     (( $# <= 1 )) || { die 'audit accepts one scan path'; return; }
-    run_audit "${1:-/home}" "${profile:-full}" "${format:-text}"
+    run_audit "${1:-/home}" "${profile:-full}" "${format:-text}" "$scope"
 }
 
 usage() {
@@ -270,12 +285,13 @@ Commands
   ssh                   Inspect effective SSH defaults
   firewall              Show firewall rules or status
   services              List running systemd services
-  permissions [PATH]    Find world-writable files (default /home)
+  permissions [--one-file-system] [PATH]
+                        Find world-writable files (default /home)
   ports                 List local TCP and UDP listening sockets
   auth [--log-file FILE] [user|ip VALUE]
                         Show up to 10 matching SSH password failures
   updates               Check for updates using local package metadata
-  audit [--profile quick|full] [--format text|json] [PATH]
+  audit [--profile quick|full] [--format text|json] [--one-file-system] [PATH]
                         Run a quick scan or all seven checks (default)
   compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
   doctor                Check config and tool availability
@@ -364,10 +380,7 @@ main() {
             (( $# == 0 )) || { die "$subcommand takes no arguments"; return; }
             if [[ $subcommand == menu ]]; then menu; else "check_$subcommand"; fi
             ;;
-        permissions)
-            (( $# <= 1 )) || { die "$subcommand accepts one path"; return; }
-            check_permissions "$@"
-            ;;
+        permissions) permissions_command "$@" ;;
         audit) audit_command "$@" ;;
         auth) check_auth "$@" ;;
         tui)

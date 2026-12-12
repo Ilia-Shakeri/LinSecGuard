@@ -7,7 +7,9 @@ trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 mkdir bin tree
 export CALLS=$work/calls
-for dependency in awk cat dirname find mktemp rm rmdir tail python3; do
+export REAL_FIND
+REAL_FIND=$(command -v find)
+for dependency in awk cat dirname mktemp rm rmdir tail python3; do
     ln -s "$(command -v "$dependency")" "bin/$dependency"
 done
 cat > mock <<'MOCK'
@@ -15,6 +17,7 @@ cat > mock <<'MOCK'
 set -eu
 printf '%s %s\n' "${0##*/}" "$*" >> "$CALLS"
 case ${0##*/} in
+    find) exec "$REAL_FIND" "$@" ;;
     sshd)
         [[ $* == '-T' ]] || exit 99
         printf 'permitrootlogin %s\nport 22\nport 2222\n' "${ROOT_LOGIN:-no}"
@@ -81,7 +84,7 @@ case ${0##*/} in
 esac
 MOCK
 chmod +x mock
-for tool in sshd ufw systemctl ss netstat journalctl apt-get dnf; do
+for tool in find sshd ufw systemctl ss netstat journalctl apt-get dnf; do
     ln -s "$work/mock" "bin/$tool"
 done
 
@@ -156,6 +159,8 @@ run 1 permissions tree
 contains 'space\ name'
 contains "new\nline"
 run 1 permissions -target
+run 1 permissions --one-file-system -- -target
+[[ $(<"$CALLS") == *'find -P ./-target -xdev -type f'* ]]
 ln -s tree symlink
 run 2 permissions symlink
 run 2 permissions symlink///
@@ -257,7 +262,7 @@ run 2 audit --format invalid tree
 run 2 audit --format text --format json tree
 run 1 audit --format json --profile quick tree
 python3 -c 'import json, sys; data = json.loads(sys.argv[1]); assert data == {
-    "schema_version": 1, "profile": "quick", "checks": [
+    "schema_version": 1, "profile": "quick", "filesystem_scope": "all", "checks": [
         {"check": "services", "exit_code": 0},
         {"check": "permissions", "exit_code": 1},
         {"check": "ports", "exit_code": 0},
@@ -271,6 +276,10 @@ run 0 audit --profile quick --format json ./clone
 printf '%s\n' "$output" > after.json
 run 1 compare before.json after.json
 contains 'permissions: finding -> complete'
+run 1 audit --profile quick --one-file-system --format json tree
+contains '"filesystem_scope":"single"'
+printf '%s\n' "$output" > single.json
+run 2 compare before.json single.json
 run 2 compare before.json missing.json
 printf '{"schema_version":true}\n' > invalid.json
 run 2 compare before.json invalid.json

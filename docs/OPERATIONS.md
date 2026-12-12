@@ -6,7 +6,9 @@ Use `audit --profile quick PATH` for services, file permissions, and listeners. 
 
 Use `audit --format json --profile quick PATH` for a versioned summary with check names and exit codes. The summary omits host output, log entries, paths, and host identity. Run the same audit in text mode for details. The audit keeps its normal exit status in either format.
 
-Run `compare before.json after.json` offline to show changed check statuses. Use reports from the same host, path, and profile. Comparison returns 0 for equal statuses, 1 for a change, and 2 for invalid or incompatible reports. Python 3 is required.
+Run `compare before.json after.json` offline to show changed check statuses. Use reports from the same host and path. The comparator checks that the profiles and filesystem scopes match. Comparison returns 0 for equal statuses, 1 for a change, and 2 for invalid or incompatible reports. Python 3 is required.
+
+Add `--one-file-system` to `permissions` or `audit` to keep the file scan on its starting filesystem. This restricts traversal by device, so bind mounts on that device may still appear.
 
 Run `doctor` to check the platform, config, core tools, and optional feature tools before an audit. Exit 2 flags an unsupported platform, invalid config, or missing core tool. An optional tool can be missing while the doctor still exits 0.
 

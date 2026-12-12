@@ -16,7 +16,7 @@ status=0
 [[ $status == 2 ]]
 status=0
 summary=$("$BASH" "$repo/LinSecGuard.sh" audit --format json --profile quick "$repo/tests") || status=$?
-[[ $status -le 2 && $summary == '{"schema_version":1,"profile":"quick","checks":['* ]]
+[[ $status -le 2 && $summary == '{"schema_version":1,"profile":"quick","filesystem_scope":"all","checks":['* ]]
 [[ $summary != *"$repo"* ]]
 status=0
 doctor=$("$BASH" "$repo/LinSecGuard.sh" --config /missing-linsecguard-config doctor) || status=$?

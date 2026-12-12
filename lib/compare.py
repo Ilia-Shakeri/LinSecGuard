@@ -27,11 +27,12 @@ def read_summary(path):
     report = json.loads(raw)
     if (
         not isinstance(report, dict)
-        or report.keys() != {"schema_version", "profile", "checks", "exit_code"}
+        or report.keys() != {"schema_version", "profile", "filesystem_scope", "checks", "exit_code"}
         or type(report["schema_version"]) is not int
         or report["schema_version"] != 1
         or not isinstance(report["profile"], str)
         or report["profile"] not in PROFILES
+        or report["filesystem_scope"] not in ("all", "single")
         or not isinstance(report["checks"], list)
         or not exit_code(report["exit_code"])
     ):
@@ -51,14 +52,14 @@ def read_summary(path):
         codes[check] = row["exit_code"]
     if report["exit_code"] != max(codes.values()):
         raise ValueError("overall exit code does not match the checks")
-    return report["profile"], codes
+    return report["profile"], report["filesystem_scope"], codes
 
 
 def compare(before_path, after_path):
-    before_profile, before = read_summary(before_path)
-    after_profile, after = read_summary(after_path)
-    if before_profile != after_profile:
-        raise ValueError("summaries must use the same audit profile")
+    before_profile, before_scope, before = read_summary(before_path)
+    after_profile, after_scope, after = read_summary(after_path)
+    if (before_profile, before_scope) != (after_profile, after_scope):
+        raise ValueError("summaries must use the same profile and filesystem scope")
     changed = False
     for check in before:
         if before[check] != after[check]:
