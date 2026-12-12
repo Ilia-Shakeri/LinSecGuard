@@ -3,6 +3,7 @@
 - Use the Bash CLI or the optional Whiptail dashboard for seven local host checks.
 - Run a quick or full audit. Save a JSON status summary without raw host output and compare two summaries offline.
 - Check dependencies and configuration with `doctor`. Keep file scans on one filesystem when needed.
+- Run an optional Lynis audit or summarize a saved Lynis report without exposing its raw contents.
 - Preview service, file permission, UFW, and update actions before applying them.
 - Verify the versioned download using the attached `SHA256SUMS`. Hosted checks cover Ubuntu 22.04 and 24.04, Fedora 44 DNF5, and real Whiptail key navigation.
 

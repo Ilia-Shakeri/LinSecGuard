@@ -43,8 +43,35 @@ jobs:
         run: |
           bash tests/portable.sh
           bash tests/checks.sh
+          bash tests/lynis.sh
       - name: Verify the release bundle
         run: bash tests/package.sh
+
+  lynis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install Lynis
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends lynis
+      - name: Verify a real local Lynis audit
+        run: |
+          status=0
+          timeout --kill-after=10s 240s ./LinSecGuard.sh lynis --format json > "$RUNNER_TEMP/lynis-summary.json" || status=$?
+          python3 - "$status" "$RUNNER_TEMP/lynis-summary.json" <<'PY'
+          import json, sys
+          with open(sys.argv[2]) as source:
+              report = json.load(source)
+          assert report["source"] == "lynis"
+          assert report["tests"] > 0
+          assert 0 <= report["hardening_index"] <= 100
+          assert int(sys.argv[1]) == report["exit_code"] == int(report["warnings"] > 0)
+          print(f'Lynis completed {report["tests"]} tests.')
+          PY
 
   dashboard:
     runs-on: ubuntu-24.04

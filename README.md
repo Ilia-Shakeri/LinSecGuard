@@ -40,6 +40,7 @@ You can also clone [the source repo](https://github.com/Ilia-Shakeri/LinSecGuard
 | `auth [--log-file FILE] [user\|ip VALUE]` | Recent SSH password failures from an accessible sample |
 | `updates` | APT simulation or a DNF, DNF5, or YUM check using local metadata |
 | `audit` | Full audit by default, or quick audit for services, permissions, and listeners |
+| `lynis` | Optional extended local audit using CISOfy's Lynis |
 
 ```bash
 ./LinSecGuard.sh audit --profile quick --format json "$HOME" > before.json
@@ -51,6 +52,10 @@ You can also clone [the source repo](https://github.com/Ilia-Shakeri/LinSecGuard
 JSON stores the profile, filesystem scope, and check exit codes. The text audit includes host details. Keep text reports private.
 
 Audit exit codes are `0` for complete, `1` for an SSH or file-permission finding, and `2` for incomplete or invalid use. Comparison uses the same codes for equal statuses, changed statuses, and invalid input.
+
+### Extended checks with Lynis
+
+Install [Lynis](https://cisofy.com/documentation/lynis/) from your distro, then run `./LinSecGuard.sh lynis`. The output shows Lynis's hardening index, tests run, warning and suggestion counts, and known check IDs. Use `--format json` for automation or `--report FILE` to summarize a completed Lynis report offline. See [Lynis operation and exits](docs/OPERATIONS.md#lynis).
 
 ## Plan a change
 
@@ -69,6 +74,6 @@ The first command prints a plan. The second clears the world-write bit. Other co
 
 ## Project and tests
 
-LinSecGuard began as a first Bash project. The rewrite shares one check engine across the CLI and both menus. It uses Python for JSON validation and safe file-mode changes. GitHub Actions runs ShellCheck, fixture tests, native Ubuntu 22.04 and 24.04 host checks, a Fedora 44 DNF5 check, and real Whiptail key navigation. Releases run the same gates and ship a reproducible archive with a checksum.
+LinSecGuard began as a first Bash project. The rewrite shares one check engine across the CLI and both menus. It uses Python for JSON validation and safe file-mode changes. GitHub Actions runs ShellCheck, fixture tests, native Ubuntu host checks, Fedora DNF5, real Whiptail navigation, and a real Lynis audit on Ubuntu. Releases run the same gates and ship a reproducible archive with a checksum.
 
 See the [roadmap](ROADMAP.md) for milestones, the [contributor guide](CONTRIBUTING.md) to run tests, and the [release notes](docs/RELEASE-NOTES.md) for the latest changes.

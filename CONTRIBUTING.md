@@ -8,6 +8,7 @@ for script in LinSecGuard.sh lib/admin.sh tests/checks.sh; do
 done
 shellcheck --external-sources --check-sourced LinSecGuard.sh tests/checks.sh
 bash tests/checks.sh
+bash tests/lynis.sh
 ```
 
 Fixture tests use temporary files and fake host commands. The GitHub workflow separately tests services, sockets, SSH configuration, and UFW on disposable Ubuntu runners, drives real Whiptail in a pseudoterminal, and runs the DNF5 check in Fedora 44. Run privileged changes only on a test host you can recover.

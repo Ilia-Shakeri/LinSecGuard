@@ -12,6 +12,12 @@ Add `--one-file-system` to `permissions` or `audit` to keep the file scan on its
 
 Run `doctor` to check the platform, config, core tools, and optional feature tools before an audit. Exit 2 flags an unsupported platform, invalid config, or missing core tool. An optional tool can be missing while the doctor still exits 0.
 
+## Lynis
+
+Run `./LinSecGuard.sh lynis` with Lynis installed to use its extended checks on the current host. The wrapper uses the current user's permissions. Lynis can skip privileged checks when run as a regular user. The wrapper disables plugins and Lynis's version lookup, writes raw log and report data to a private temporary directory, and removes those files on exit. [CISOfy Lynis guide](https://cisofy.com/documentation/lynis/)
+
+To keep a raw report for investigation, run Lynis separately. Import a completed report with `./LinSecGuard.sh lynis --report FILE --format json`. The summary exposes only counts, the Lynis hardening index, and recognized test IDs. It uses its own JSON schema and works without Lynis installed. Exit 0 means no warnings in the report, 1 means warnings, and 2 means the scan or input was unusable. Suggestions alone return 0.
+
 ## Plan and apply
 
 Work from a trusted checkout. Read the audit before applying changes. Each invocation targets one service, file, or firewall rule. Package upgrades follow the package manager's own prompts and results.

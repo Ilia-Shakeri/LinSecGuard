@@ -36,6 +36,7 @@ run_doctor() {
     show_tool Journal journalctl || :
     show_tool Updates apt-get dnf5 dnf yum || :
     show_tool Dashboard whiptail || :
+    show_tool 'Lynis audit' lynis || :
     show_tool 'Compare & admin' python3 || :
     printf '\nTool presence only. Audit a host to test its data access.\n'
     return "$result"

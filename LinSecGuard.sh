@@ -299,6 +299,8 @@ Commands
                         Run a quick scan or all seven checks (default)
   compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
   doctor                Check config and tool availability
+  lynis [--report FILE] [--format text|json]
+                        Run Lynis locally or summarize an existing Lynis report
   help                  Show this help
   --version             Show the installed version
 
@@ -376,6 +378,12 @@ main() {
         # shellcheck source=lib/doctor.sh
         source "$script_dir/lib/doctor.sh" || { die 'Could not load diagnostics'; return; }
         run_doctor "$config"
+        return
+    fi
+    if [[ $subcommand == lynis ]]; then
+        # shellcheck source=lib/lynis.sh
+        source "$script_dir/lib/lynis.sh" || { die 'Could not load the Lynis integration'; return; }
+        lynis_command "$@"
         return
     fi
     load_config "$config" || return 2
