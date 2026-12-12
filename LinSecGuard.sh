@@ -307,6 +307,7 @@ Commands
   fleet [--profile quick|full] [--one-file-system] [PATH]
                         Run a headless, read-only audit and emit JSON
   compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
+  policy REPORT RULES   Evaluate a fleet summary against a policy (Python 3)
   doctor                Check config and tool availability
   lynis [--report FILE] [--format text|json]
                         Run Lynis locally or summarize an existing Lynis report
@@ -391,6 +392,12 @@ main() {
         (( $# == 2 )) || { die 'compare needs two summary files'; return; }
         has python3 || { die 'Install Python 3 to compare summaries'; return; }
         python3 "$script_dir/lib/compare.py" "$@"
+        return
+    fi
+    if [[ $subcommand == policy ]]; then
+        (( $# == 2 )) || { die 'policy needs a report and a policy file'; return; }
+        has python3 || { die 'Install Python 3 to evaluate a policy'; return; }
+        python3 "$script_dir/lib/policy.py" "$@"
         return
     fi
     if [[ $subcommand == doctor ]]; then

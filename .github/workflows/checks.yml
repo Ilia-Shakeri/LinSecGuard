@@ -44,6 +44,7 @@ jobs:
           bash tests/portable.sh
           bash tests/checks.sh
           bash tests/lynis.sh
+          python3 -B tests/enterprise.py
       - name: Verify the release bundle
         run: bash tests/package.sh
 

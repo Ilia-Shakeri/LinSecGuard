@@ -16,15 +16,28 @@ def exit_code(value):
     return type(value) is int and 0 <= value < len(LABELS)
 
 
-def read_summary(path):
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("JSON contains a repeated field")
+        result[key] = value
+    return result
+
+
+def read_json(path):
     file = Path(path)
     if not file.is_file():
-        raise ValueError("use a regular summary file")
+        raise ValueError("use a regular JSON file")
     with file.open("rb") as source:
         raw = source.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
-        raise ValueError("summary exceeds 16 KiB")
-    report = json.loads(raw)
+        raise ValueError("JSON input exceeds 16 KiB")
+    return json.loads(raw, object_pairs_hook=unique_fields)
+
+
+def read_summary(path):
+    report = read_json(path)
     if (
         not isinstance(report, dict)
         or report.keys() != {"schema_version", "profile", "filesystem_scope", "checks", "exit_code"}

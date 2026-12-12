@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "rules": {
+    "services": {"severity": "medium", "fail_on_finding": true, "require_complete": true},
+    "permissions": {"severity": "high", "fail_on_finding": true, "require_complete": true},
+    "ports": {"severity": "medium", "fail_on_finding": true, "require_complete": true}
+  }
+}

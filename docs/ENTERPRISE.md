@@ -41,3 +41,7 @@ Install LinSecGuard on hosts you administer. Run `LinSecGuard.sh fleet --profile
 The [Ansible playbook](examples/fleet-audit.yml) uses your inventory group `linsecguard_hosts`, with no privilege escalation or changes to the host. It checks the JSON response and reports the status. CI uses it on localhost. [Ansible command module](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html)
 
 Use the built-in checks for scheduled fleet runs. Lynis is an explicit extended scan through the dashboard or `lynis` command. Its hardening index, warnings, and suggestions use a separate report format. Fleet summaries stay comparable with or without Lynis installed. [Lynis operation](OPERATIONS.md#lynis)
+
+## Team policy
+
+Save a fleet summary to a local file, then run `LinSecGuard.sh policy audit.json docs/examples/platform-policy.json`. The [example policy](examples/platform-policy.json) sets severity, whether a finding fails policy, and whether the check must complete. Unlisted checks stay in the audit summary. Policy exit 0 means no failing rule, exit 1 means a finding failed policy, and exit 2 means a required result or valid input was missing. A rule for a check outside the audit profile reports `skipped`.
