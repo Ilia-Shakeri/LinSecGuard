@@ -1,5 +1,7 @@
 # LinSecGuard
 
+See the [upgrade map](ROADMAP.md) for the audit, planned work, and verification gates.
+
 ## Overview
 **LinSecGuard** (Linux Security Guard) is a powerful script designed to automate essential system security and administration tasks. It streamlines the process of checking and configuring SSH settings, firewalls, running services, file permissions, open ports, login attempts, and system updates. With a user-friendly interface and comprehensive logging, LinSecGuard makes system administration efficient and accessible.
 
