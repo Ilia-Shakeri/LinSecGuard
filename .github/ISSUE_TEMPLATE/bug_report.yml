@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a normal LinSecGuard bug with details safe for a public issue.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: LinSecGuard version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Linux distro and Bash version
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Command, result, and expected behavior
+      description: Remove host names, paths, addresses, credentials, and raw logs.
+    validations:
+      required: true

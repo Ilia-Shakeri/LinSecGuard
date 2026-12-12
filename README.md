@@ -82,4 +82,4 @@ LinSecGuard began as a first Bash project. The rewrite shares one check engine a
 
 See the [roadmap](ROADMAP.md) for milestones, the [enterprise adoption plan](docs/ENTERPRISE.md) for fleet work, the [contributor guide](CONTRIBUTING.md) to run tests, and the [release notes](docs/RELEASE-NOTES.md) for the latest changes.
 
-The [support matrix](docs/SUPPORT.md) lists what CI runs on each distro and where audit privileges matter.
+The [support matrix](docs/SUPPORT.md) lists verified tools, audit privileges, and how to get help or report a security issue privately.
