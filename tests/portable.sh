@@ -18,4 +18,7 @@ status=0
 summary=$("$BASH" "$repo/LinSecGuard.sh" audit --format json --profile quick "$repo/tests") || status=$?
 [[ $status -le 2 && $summary == '{"schema_version":1,"profile":"quick","checks":['* ]]
 [[ $summary != *"$repo"* ]]
+status=0
+doctor=$("$BASH" "$repo/LinSecGuard.sh" --config /missing-linsecguard-config doctor) || status=$?
+[[ $status == 2 && $doctor == *'missing or invalid'* ]]
 printf 'Portable CLI smoke passed.\n'

@@ -103,6 +103,11 @@ run 0 --help
 run 2 help extra
 run 2 --config
 run 2 bad-command
+run 0 doctor
+contains 'readable and valid'
+contains 'missing (whiptail)'
+run 2 --config missing.conf doctor
+contains 'missing or invalid'
 run 0 menu </dev/null
 run 0 menu <<< $'5\n9'
 contains 'ss fixture'
@@ -274,6 +279,8 @@ run 2 audit tree
 contains '[updates]'
 
 ln -s "$work/mock" bin/whiptail
+run 0 doctor
+contains 'Dashboard        whiptail'
 export DASHBOARD_STATE=$work/dashboard
 printf -v pty_command 'TERM=xterm PATH=%q %q %q tui tree' "$work/bin" "$BASH" "$repo/LinSecGuard.sh"
 script -qefc "$pty_command" /dev/null

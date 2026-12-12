@@ -8,6 +8,8 @@ Use `audit --format json --profile quick PATH` for a versioned summary with chec
 
 Run `compare before.json after.json` offline to show changed check statuses. Use reports from the same host, path, and profile. Comparison returns 0 for equal statuses, 1 for a change, and 2 for invalid or incompatible reports. Python 3 is required.
 
+Run `doctor` to check the platform, config, core tools, and optional feature tools before an audit. Exit 2 flags an unsupported platform, invalid config, or missing core tool. An optional tool can be missing while the doctor still exits 0.
+
 ## Plan and apply
 
 Work from a trusted checkout. Read the audit before applying changes. Each invocation targets one service, file, or firewall rule. Package upgrades follow the package manager's own prompts and results.

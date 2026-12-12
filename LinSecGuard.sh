@@ -278,6 +278,7 @@ Commands
   audit [--profile quick|full] [--format text|json] [PATH]
                         Run a quick scan or all seven checks (default)
   compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
+  doctor                Check config and tool availability
   help                  Show this help
   --version             Show the installed version
 
@@ -348,6 +349,13 @@ main() {
         (( $# == 2 )) || { die 'compare needs two summary files'; return; }
         has python3 || { die 'Install Python 3 to compare summaries'; return; }
         python3 "$script_dir/lib/compare.py" "$@"
+        return
+    fi
+    if [[ $subcommand == doctor ]]; then
+        (( $# == 0 )) || { die 'doctor takes no arguments'; return; }
+        # shellcheck source=lib/doctor.sh
+        source "$script_dir/lib/doctor.sh" || { die 'Could not load diagnostics'; return; }
+        run_doctor "$config"
         return
     fi
     load_config "$config" || return 2
