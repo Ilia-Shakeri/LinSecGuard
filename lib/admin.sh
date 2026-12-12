@@ -65,6 +65,8 @@ manage_updates() {
     (( $# == 0 )) || { die 'manage updates takes no arguments'; return; }
     if has apt-get; then
         execute apt-get update && execute apt-get upgrade
+    elif has dnf5; then
+        execute dnf5 --refresh upgrade
     elif has dnf; then
         execute dnf --refresh upgrade
     elif has yum; then

@@ -10,7 +10,7 @@ shellcheck --external-sources --check-sourced LinSecGuard.sh tests/checks.sh
 bash tests/checks.sh
 ```
 
-Fixture tests use temporary files and fake host commands. The GitHub workflow separately tests native services, sockets, SSH configuration, and UFW on disposable Ubuntu runners. Run privileged changes only on a test host you can recover.
+Fixture tests use temporary files and fake host commands. The GitHub workflow separately tests services, sockets, SSH configuration, and UFW on disposable Ubuntu runners, drives real Whiptail in a pseudoterminal, and runs the DNF5 check in Fedora 44. Run privileged changes only on a test host you can recover.
 
 When reporting a problem, include the LinSecGuard revision, distro, shell version, command, and exit status. Redact host names, user names, addresses, tokens, and log entries that identify people or machines.
 

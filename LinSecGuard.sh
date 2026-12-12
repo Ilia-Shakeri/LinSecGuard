@@ -193,7 +193,11 @@ check_updates() {
         apt-get --simulate upgrade || die 'APT simulation failed'
         return
     fi
-    if has dnf; then
+    local check_command='check-update'
+    if has dnf5; then
+        manager=dnf5
+        check_command='check-upgrade'
+    elif has dnf; then
         manager=dnf
     elif has yum; then
         manager=yum
@@ -202,7 +206,7 @@ check_updates() {
         return
     fi
     printf '%s update check using cached metadata\n' "$manager"
-    "$manager" --cacheonly check-update || status=$?
+    "$manager" --cacheonly "$check_command" || status=$?
     case $status in
         0|100) return 0 ;;
         *) die "$manager update check failed (exit $status)" ;;

@@ -27,6 +27,41 @@ jobs:
           bash tests/portable.sh
           bash tests/checks.sh
 
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Install terminal tools
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get install -y --no-install-recommends whiptail python3-pyte
+      - name: Drive Whiptail through a pseudoterminal
+        run: /usr/bin/python3 tests/whiptail.py "$RUNNER_TEMP/tui-screen.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: dashboard-screen
+          path: ${{ runner.temp }}/tui-screen.json
+          retention-days: 7
+
+  fedora:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check DNF and the CLI on Fedora 44
+        run: |
+          docker run --rm --volume "$PWD:/repo:ro" --workdir /repo \
+            registry.fedoraproject.org/fedora:44 bash -euc '
+              dnf5 --refresh makecache
+              bash tests/portable.sh
+              ./LinSecGuard.sh updates
+            '
+
   native:
     name: Native smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
