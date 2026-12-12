@@ -12,7 +12,7 @@ LinSecGuard is a Linux host audit tool with a Bash CLI and an optional Whiptail 
 
 ![LinSecGuard's real Whiptail menu showing nine read-only choices, including Lynis](assets/dashboard.png)
 
-*Dashboard captured from the program running in an Ubuntu CI terminal.*
+*Dashboard opened with `./LinSecGuard.sh` in an Ubuntu CI terminal.*
 
 ## Get started
 
@@ -26,7 +26,9 @@ cd linsecguard-1.0.0
 ./LinSecGuard.sh audit --profile quick --one-file-system "$HOME"
 ```
 
-You can also clone [the source repo](https://github.com/Ilia-Shakeri/LinSecGuard) and run the launcher from its root. Use `./LinSecGuard.sh tui "$HOME"` with Whiptail installed, or run `./LinSecGuard.sh` for the text menu.
+Run `./LinSecGuard.sh` to open the dashboard. It opens Whiptail when installed and the terminal can display it. Otherwise it opens the text menu. Use `./LinSecGuard.sh menu` to choose the text menu or `./LinSecGuard.sh tui "$HOME"` to open the dashboard with a custom permission-scan path.
+
+You can also clone [the source repo](https://github.com/Ilia-Shakeri/LinSecGuard) and run the same commands from its root.
 
 ## Checks and reports
 

@@ -7,6 +7,10 @@ version=$(<"$repo/VERSION")
 help=$("$BASH" "$repo/LinSecGuard.sh" --help)
 [[ $help == *'--version'* ]]
 [[ $help == *'Whiptail dashboard'* ]]
+[[ $help == *'With no command, open Whiptail'* ]]
+fallback=$(printf '9\n' | "$BASH" "$repo/LinSecGuard.sh")
+[[ $fallback == *'9) Exit'* ]]
+[[ $fallback == "$(printf '9\n' | "$BASH" "$repo/LinSecGuard.sh" menu)" ]]
 if "$BASH" "$repo/LinSecGuard.sh" --version extra; then
     printf 'Version unexpectedly accepted an argument.\n' >&2
     exit 1

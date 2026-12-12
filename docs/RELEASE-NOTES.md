@@ -1,6 +1,6 @@
 # LinSecGuard 1.0.0
 
-- Use the Bash CLI or the optional Whiptail dashboard for seven local host checks.
+- Launch straight into Whiptail with `./LinSecGuard.sh`. The text menu works without Whiptail, and the CLI still offers seven built-in checks.
 - Run a quick or full audit. Save a JSON status summary without raw host output and compare two summaries offline.
 - Check dependencies and configuration with `doctor`. Keep file scans on one filesystem when needed.
 - Run Lynis from the main dashboard or CLI. Import a saved report through the CLI to get a summary without its raw contents.

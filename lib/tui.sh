@@ -1,7 +1,7 @@
 show_dashboard() (
     local path=${1:-/home} work report choice status
     has whiptail || { die 'Install whiptail, or use the menu command'; return; }
-    if [[ ! -t 0 || ! -t 1 || ! -t 2 || ${TERM:-dumb} == dumb ]]; then
+    if ! dashboard_terminal; then
         die 'The dashboard needs an interactive terminal. Use audit for scripts.'
         return
     fi

@@ -10,6 +10,10 @@ die() {
 
 has() { command -v "$1" >/dev/null 2>&1; }
 
+dashboard_terminal() {
+    [[ -t 0 && -t 1 && -t 2 && ${TERM:-dumb} != dumb ]]
+}
+
 valid_port() {
     [[ $1 =~ ^[1-9][0-9]{0,4}$ ]] && (( 10#$1 <= 65535 ))
 }
@@ -281,10 +285,13 @@ audit_command() {
 
 usage() {
     cat <<'HELP'
-Usage: LinSecGuard.sh [--config FILE] COMMAND
+Usage: LinSecGuard.sh [--config FILE] [COMMAND]
+
+With no command, open Whiptail in a supported terminal when installed.
+Otherwise open the text menu.
 
 Commands
-  menu                  Interactive check menu (default)
+  menu                  Interactive text menu
   tui [PATH]            Whiptail dashboard (optional)
   ssh                   Inspect effective SSH defaults
   firewall              Show firewall rules or status
@@ -350,7 +357,7 @@ menu() {
 }
 
 main() {
-    local script_dir config subcommand
+    local script_dir config subcommand default_open=false
     if (( BASH_VERSINFO[0] < 4 )); then die 'Bash 4 or newer is required'; return; fi
     script_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 2
     config=$script_dir/LinSecGuard.conf
@@ -359,8 +366,13 @@ main() {
         config=$2
         shift 2
     fi
-    subcommand=${1-menu}
-    if (( $# )); then shift; fi
+    if (( $# )); then
+        subcommand=$1
+        shift
+    else
+        subcommand=menu
+        default_open=true
+    fi
     if [[ $subcommand == help || $subcommand == --help || $subcommand == -h ]]; then
         (( $# == 0 )) || { die 'help takes no arguments'; return; }
         usage
@@ -391,6 +403,7 @@ main() {
         return
     fi
     load_config "$config" || return 2
+    if "$default_open" && has whiptail && dashboard_terminal; then subcommand=tui; fi
     case $subcommand in
         menu|ssh|firewall|services|ports|updates)
             (( $# == 0 )) || { die "$subcommand takes no arguments"; return; }

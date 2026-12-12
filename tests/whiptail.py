@@ -16,7 +16,7 @@ from tempfile import TemporaryDirectory
 import pyte
 
 
-def read_until(terminal, screen, stream, *markers):
+def read_until(terminal, screen, stream, *markers, selected=None):
     deadline = time.monotonic() + 10
     while True:
         remaining = max(0, deadline - time.monotonic())
@@ -24,7 +24,12 @@ def read_until(terminal, screen, stream, *markers):
             raise RuntimeError(f"dashboard did not display {markers!r}\n" + "\n".join(screen.display))
         stream.feed(os.read(terminal, 4096))
         display = "\n".join(screen.display)
-        if all(marker in display for marker in markers):
+        if not all(marker in display for marker in markers):
+            continue
+        if selected is None or any(
+            selected in row and screen.buffer[line][row.index(selected)].bg == "red"
+            for line, row in enumerate(screen.display)
+        ):
             return
 
 
@@ -47,7 +52,7 @@ def smoke(destination, fixture_dir):
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
         os.environ["TERM"] = "xterm"
         os.environ["PATH"] = fixture_dir + os.pathsep + os.environ["PATH"]
-        os.execl("./LinSecGuard.sh", "./LinSecGuard.sh", "tui")
+        os.execl("./LinSecGuard.sh", "./LinSecGuard.sh")
 
     try:
         screen = pyte.Screen(80, 24)
@@ -55,12 +60,14 @@ def smoke(destination, fixture_dir):
         # The launcher uses the C locale, so Whiptail sends DEC line graphics.
         stream.use_utf8 = False
         read_until(terminal, screen, stream, "Choose a read-only host check", "Extended host audit (Lynis)", "Exit")
-        write_capture(screen, destination)
         os.write(terminal, b"\r")
         read_until(terminal, screen, stream, "LinSecGuard | ssh", "Check exit:")
         os.write(terminal, b"\x1b")
         read_until(terminal, screen, stream, "Choose a read-only host check", "Exit")
-        os.write(terminal, b"\x1bOB" * 8 + b"\r")
+        os.write(terminal, b"\x1bOB" * 8)
+        read_until(terminal, screen, stream, selected="Extended host audit (Lynis)")
+        write_capture(screen, destination)
+        os.write(terminal, b"\r")
         read_until(terminal, screen, stream, "LinSecGuard | lynis", "Hardening index: 78/100", "Check exit: 1")
         os.write(terminal, b"\x1b")
         read_until(terminal, screen, stream, "Choose a read-only host check", "Exit")
