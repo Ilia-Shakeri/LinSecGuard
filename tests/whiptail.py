@@ -15,20 +15,19 @@ from pathlib import Path
 import pyte
 
 
-def read_until(terminal, marker):
+def read_until(terminal, screen, stream, *markers):
     deadline = time.monotonic() + 10
-    data = b""
-    while marker not in data:
+    while True:
         remaining = max(0, deadline - time.monotonic())
         if not select.select([terminal], [], [], remaining)[0]:
-            raise RuntimeError(f"dashboard did not display {marker!r}")
-        data += os.read(terminal, 4096)
-    return data
+            raise RuntimeError(f"dashboard did not display {markers!r}")
+        stream.feed(os.read(terminal, 4096))
+        display = "\n".join(screen.display)
+        if all(marker in display for marker in markers):
+            return
 
 
-def write_capture(data, destination):
-    screen = pyte.Screen(80, 24)
-    pyte.Stream(screen).feed(data.decode("utf-8", "replace"))
+def write_capture(screen, destination):
     cells = []
     for line in range(screen.lines):
         row = []
@@ -48,14 +47,14 @@ def smoke(destination):
         os.execl("./LinSecGuard.sh", "./LinSecGuard.sh", "tui")
 
     try:
-        data = read_until(terminal, b"Full audit")
-        if b"Exit" not in data:
-            data += read_until(terminal, b"Exit")
-        write_capture(data, destination)
+        screen = pyte.Screen(80, 24)
+        stream = pyte.ByteStream(screen)
+        read_until(terminal, screen, stream, "Choose a read-only host check", "Full audit", "Exit")
+        write_capture(screen, destination)
         os.write(terminal, b"\r")
-        read_until(terminal, b"Check exit:")
-        os.write(terminal, b"\r")
-        read_until(terminal, b"Choose a read-only host check")
+        read_until(terminal, screen, stream, "LinSecGuard | ssh", "Check exit:")
+        os.write(terminal, b"\x1b")
+        read_until(terminal, screen, stream, "Choose a read-only host check", "Exit")
         os.write(terminal, b"\x1b")
         for _ in range(50):
             pid, status = os.waitpid(child, os.WNOHANG)
