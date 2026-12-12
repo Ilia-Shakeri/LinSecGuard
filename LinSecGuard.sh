@@ -277,6 +277,7 @@ Commands
   updates               Check for updates using local package metadata
   audit [--profile quick|full] [--format text|json] [PATH]
                         Run a quick scan or all seven checks (default)
+  compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
   help                  Show this help
   --version             Show the installed version
 
@@ -341,6 +342,12 @@ main() {
         local version
         IFS= read -r version < "$script_dir/VERSION" || { die 'Could not read VERSION'; return; }
         printf 'LinSecGuard %s\n' "${version%$'\r'}"
+        return
+    fi
+    if [[ $subcommand == compare ]]; then
+        (( $# == 2 )) || { die 'compare needs two summary files'; return; }
+        has python3 || { die 'Install Python 3 to compare summaries'; return; }
+        python3 "$script_dir/lib/compare.py" "$@"
         return
     fi
     load_config "$config" || return 2

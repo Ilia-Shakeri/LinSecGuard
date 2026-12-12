@@ -6,6 +6,8 @@ Use `audit --profile quick PATH` for services, file permissions, and listeners. 
 
 Use `audit --format json --profile quick PATH` for a versioned summary with check names and exit codes. The summary omits host output, log entries, paths, and host identity. Run the same audit in text mode for details. The audit keeps its normal exit status in either format.
 
+Run `compare before.json after.json` offline to show changed check statuses. Use reports from the same host, path, and profile. Comparison returns 0 for equal statuses, 1 for a change, and 2 for invalid or incompatible reports. Python 3 is required.
+
 ## Plan and apply
 
 Work from a trusted checkout. Read the audit before applying changes. Each invocation targets one service, file, or firewall rule. Package upgrades follow the package manager's own prompts and results.

@@ -259,6 +259,16 @@ python3 -c 'import json, sys; data = json.loads(sys.argv[1]); assert data == {
     ], "exit_code": 1,
 }' "$output"
 [[ $output != *example.service* && $output != *'space name'* ]]
+printf '%s\n' "$output" > before.json
+run 0 compare before.json before.json
+contains 'No check status changed'
+run 0 audit --profile quick --format json ./clone
+printf '%s\n' "$output" > after.json
+run 1 compare before.json after.json
+contains 'permissions: finding -> complete'
+run 2 compare before.json missing.json
+printf '{"schema_version":true}\n' > invalid.json
+run 2 compare before.json invalid.json
 rm bin/systemctl
 run 2 audit tree
 contains '[updates]'
