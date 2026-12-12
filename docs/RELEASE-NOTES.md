@@ -1,0 +1,9 @@
+# LinSecGuard 1.0.0
+
+- Use the Bash CLI or the optional Whiptail dashboard for seven local host checks.
+- Run a quick or full audit. Save a JSON status summary without raw host output and compare two summaries offline.
+- Check dependencies and configuration with `doctor`. Keep file scans on one filesystem when needed.
+- Preview service, file permission, UFW, and update actions before applying them.
+- Verify the versioned download using the attached `SHA256SUMS`. Hosted checks cover Ubuntu 22.04 and 24.04, Fedora 44 DNF5, and real Whiptail key navigation.
+
+See the [README](https://github.com/Ilia-Shakeri/LinSecGuard/blob/v1.0.0/README.md) for installation and the [operations guide](https://github.com/Ilia-Shakeri/LinSecGuard/blob/v1.0.0/docs/OPERATIONS.md) for change controls.

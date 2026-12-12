@@ -17,3 +17,5 @@ When reporting a problem, include the LinSecGuard revision, distro, shell versio
 When changing a command, update its help and examples in the same commit. Add a fixture for new failure modes and include native evidence for changed host behavior when possible.
 
 Run `bash tests/package.sh` to build two archives from the same Git commit, compare the bytes, and check a fresh extraction. Use `bash scripts/build-release.sh HEAD` to write the archive and checksum to `dist/`.
+
+For a release, update `VERSION` and the [release notes](docs/RELEASE-NOTES.md), verify the branch checks, then push a matching annotated tag. The tag workflow runs the test suite and a redacted secret scan before it publishes the package and checksum.
