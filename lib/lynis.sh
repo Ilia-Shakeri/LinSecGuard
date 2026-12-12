@@ -38,10 +38,13 @@ summarize_lynis() {
                 if (text_ids["warning"] != "") printf "Warning IDs: %s\n", text_ids["warning"]
                 if (text_ids["suggestion"] != "") printf "Suggestion IDs: %s\n", text_ids["suggestion"]
             }
-            exit status
-        }' < "$file" || status=$?
-    if (( status > 1 )); then die 'Lynis report is unreadable, incomplete, or invalid'; return; fi
-    return "$status"
+            exit (status == 1) ? 10 : 0
+        }' 2>/dev/null < "$file" || status=$?
+    case $status in
+        0) return 0 ;;
+        10) return 1 ;;
+        *) die 'Lynis report is unreadable, incomplete, or invalid' ;;
+    esac
 }
 
 run_lynis() (

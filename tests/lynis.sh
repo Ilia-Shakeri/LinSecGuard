@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 work=$(mktemp -d)
-trap 'rm -f -- "$work/lynis" "$work/input" "$work/clean" "$work/bad" "$work/path"; rmdir -- "$work"' EXIT
+trap 'rm -f -- "$work/lynis" "$work/awk" "$work/input" "$work/clean" "$work/bad" "$work/path"; rmdir -- "$work"' EXIT
 
 printf '%s\r\n' 'hardening_index=78' 'lynis_tests_done=171' \
     'hostname=private-gateway.invalid' \
@@ -61,4 +61,8 @@ PATH=$work:$PATH LYNIS_TEST_EXIT=78 run 1 --format json
 PATH=$work:$PATH LYNIS_TEST_EXIT=64 run 2
 [[ $output == *'Lynis audit failed (exit 64)'* && $output != *private* ]]
 [[ ! -e $(<"$LYNIS_TEST_PATH") ]]
+
+printf '#!/usr/bin/env bash\nexit 1\n' > "$work/awk"
+chmod +x "$work/awk"
+PATH=$work:$PATH run 2 --report "$work/clean"
 printf 'Lynis fixtures passed.\n'
