@@ -5,6 +5,8 @@ execute() {
     printf '\n'
     if "$apply"; then
         "$@" || status=$?
+        # systemctl status returns 3 for a known, inactive unit.
+        if (( status == 3 )) && [[ $1 == systemctl && $2 == status ]]; then return 0; fi
         if (( status != 0 )); then die "$1 failed (exit $status)"; fi
     fi
 }

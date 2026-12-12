@@ -31,7 +31,7 @@ Run `./LinSecGuard.sh` to open the menu. Use `bash LinSecGuard.sh` if your check
 | `updates` | An APT simulation or a DNF/YUM check using local package metadata |
 | `audit [PATH]` | All seven checks in order |
 
-Use `auth user VALUE` or `auth ip VALUE` to match a log field. The SSH check reports configuration defaults. Listener output shows local sockets. Use a separate client to confirm network reachability.
+Use `auth user VALUE` or `auth ip VALUE` to match a log field. Pass `auth --log-file FILE` to use a specific plain-text log. The SSH check reports configuration defaults. Listener output shows local sockets. Use a separate client to confirm network reachability.
 
 | Exit | Meaning |
 | --- | --- |

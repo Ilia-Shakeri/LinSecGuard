@@ -31,6 +31,7 @@ case ${0##*/} in
             'list-units --type=service --state=running --no-pager --plain')
                 printf 'example.service loaded active running\n' ;;
             'restart --no-pager -- example.service') exit "${SERVICE_EXIT:-0}" ;;
+            'status --no-pager -- example.service') exit "${SERVICE_EXIT:-0}" ;;
             *) exit 99 ;;
         esac
         ;;
@@ -40,6 +41,11 @@ case ${0##*/} in
         exit "${PORT_EXIT:-0}"
         ;;
     journalctl)
+        if [[ $* == '--system --no-pager --header' ]]; then
+            if [[ ${JOURNAL_EMPTY:-0} == 0 ]]; then printf 'File Path: fixture\n'; fi
+            exit 0
+        fi
+        [[ $* == '--system --no-pager --output=cat --since=24 hours ago -n 5000 --unit=ssh.service --unit=sshd.service' ]] || exit 99
         printf '%s\n' 'Failed password for invalid user a.b from 192.0.2.1 port 123 ssh2' \
             'Failed password for axb from 192.0.2.11 port 123 ssh2'
         exit "${JOURNAL_EXIT:-0}"
@@ -110,6 +116,12 @@ printf 'SSH_PORT=22\nSSH_PORT=22\n' > cfg
 run 2 --config cfg ssh
 printf 'source ./anything\n' > cfg
 run 2 --config cfg ssh
+mkdir -p clone other/clone
+cp "$repo/LinSecGuard.sh" clone/
+printf 'SSH_PORT=2222\n' > clone/LinSecGuard.conf
+printf 'SSH_PORT=2223\n' > other/clone/LinSecGuard.conf
+output=$(CDPATH=$work/other PATH=$work/bin "$BASH" clone/LinSecGuard.sh ssh)
+contains 'SSH port: 2222'
 
 run 0 firewall
 contains 'Status: active'
@@ -124,7 +136,25 @@ contains "new\nline"
 run 1 permissions -target
 ln -s tree symlink
 run 2 permissions symlink
+run 2 permissions symlink///
 run 2 permissions missing
+
+printf '%s\n' 'Failed password for invalid user a.b from 192.0.2.1 port 123 ssh2' \
+    'Failed password for axb from 192.0.2.11 port 123 ssh2' \
+    'Failed password for 01 from 192.0.2.1 port 123 ssh2' \
+    'Failed password for 1 from 192.0.2.11 port 123 ssh2' > ./-auth-log
+run 0 auth --log-file -auth-log user a.b
+contains 'invalid user a.b'
+[[ $output != *axb* ]]
+run 0 auth --log-file -auth-log ip 192.0.2.1
+[[ $output != *192.0.2.11* ]]
+run 0 auth --log-file -auth-log user 01
+contains 'for 01 from'
+[[ $output != *'for 1 from'* ]]
+run 2 auth --log-file tree
+run 2 auth --log-file
+run 2 auth user
+run 2 auth name a.b
 
 # Test the journal path on hosts where the unprivileged user cannot read auth files.
 if [[ ! -r /var/log/auth.log && ! -r /var/log/secure ]]; then
@@ -134,6 +164,7 @@ if [[ ! -r /var/log/auth.log && ! -r /var/log/secure ]]; then
     run 0 auth ip 192.0.2.1
     [[ $output != *192.0.2.11* ]]
     JOURNAL_EXIT=1 run 2 auth
+    JOURNAL_EMPTY=1 run 2 auth
 fi
 
 run 0 updates
@@ -158,6 +189,8 @@ SSH_CONNECTION='192.0.2.1 12000 192.0.2.2 22' run 2 manage --apply --local-conso
 run 0 manage --apply --local-console service restart example.service
 SERVICE_EXIT=4 run 2 manage --apply --local-console service restart example.service
 contains 'exit 4'
+SERVICE_EXIT=3 run 0 manage --apply service status example.service
+SERVICE_EXIT=4 run 2 manage --apply service status example.service
 
 printf '' > "$CALLS"
 run 2 manage --apply firewall allow-port tcp -1

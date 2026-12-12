@@ -106,6 +106,7 @@ print_writable_files() {
 check_permissions() {
     local path=${1:-/home} scan_status
     [[ $path == /* ]] || path=./$path
+    while [[ $path != / && $path == */ ]]; do path=${path%/}; done
     [[ ! -L $path && -e $path ]] || { die "Path is missing or is a symlink: $path"; return; }
     find -P "$path" -type f -perm -0002 -printf '%m %p\0' | print_writable_files
     scan_status=("${PIPESTATUS[@]}")
@@ -125,12 +126,17 @@ check_ports() {
 }
 
 read_auth() {
-    if [[ -r /var/log/auth.log ]]; then
+    local file=$1 headers
+    if [[ -n $file ]]; then
+        tail -n 5000 -- "$file"
+    elif [[ -f /var/log/auth.log && -r /var/log/auth.log ]]; then
         tail -n 5000 -- /var/log/auth.log
-    elif [[ -r /var/log/secure ]]; then
+    elif [[ -f /var/log/secure && -r /var/log/secure ]]; then
         tail -n 5000 -- /var/log/secure
     elif has journalctl; then
-        journalctl --quiet --no-pager --output=cat --since='24 hours ago' -n 5000 \
+        headers=$(journalctl --system --no-pager --header) || return 2
+        [[ -n $headers ]] || return 2
+        journalctl --system --no-pager --output=cat --since='24 hours ago' -n 5000 \
             --unit=ssh.service --unit=sshd.service
     else
         return 2
@@ -138,15 +144,27 @@ read_auth() {
 }
 
 check_auth() {
-    local output
-    if ! output=$(read_auth | LS_GUARD_FILTER=${2-} awk -v mode="${1-}" '
-        /(^|[[:space:]])Failed password for / {
-            entry = $0
-            sub(/^.*Failed password for (invalid user )?/, "", entry)
+    local output file=''
+    if [[ ${1-} == --log-file ]]; then
+        if (( $# < 2 )) || [[ ! -f $2 || ! -r $2 ]]; then
+            die '--log-file requires a readable regular file'
+            return
+        fi
+        file=$2
+        shift 2
+    fi
+    if (( $# != 0 )) && { (( $# != 2 )) || [[ ( $1 != user && $1 != ip ) || ! $2 ]]; }; then
+        die 'Use auth [--log-file FILE] [user|ip VALUE]'
+        return
+    fi
+    if ! output=$(read_auth "$file" | LS_GUARD_FILTER=${2-} awk -v mode="${1-}" '
+        match($0, /(^|[[:space:]])Failed password for (invalid user )?/) {
+            entry = substr($0, RSTART + RLENGTH)
             split(entry, fields, /[[:space:]]+/)
-            filter = ENVIRON["LS_GUARD_FILTER"]
-            if (mode == "" || (mode == "user" && fields[1] == filter) ||
-                (mode == "ip" && fields[2] == "from" && fields[3] == filter)) {
+            filter = "#" ENVIRON["LS_GUARD_FILTER"]
+            if (fields[2] == "from" && fields[3] != "" &&
+                (mode == "" || (mode == "user" && "#" fields[1] == filter) ||
+                (mode == "ip" && "#" fields[3] == filter))) {
                 gsub(/[[:cntrl:]]/, "?", $0)
                 print
             }
@@ -206,7 +224,8 @@ Commands
   services              List running systemd services
   permissions [PATH]    Find world-writable files (default /home)
   ports                 List local TCP and UDP listening sockets
-  auth [user|ip VALUE]  Show up to 10 matching SSH password failures
+  auth [--log-file FILE] [user|ip VALUE]
+                        Show up to 10 matching SSH password failures
   updates               Check for updates using local package metadata
   audit [PATH]          Run all seven checks
   help                  Show this help
@@ -253,7 +272,7 @@ menu() {
 main() {
     local script_dir config subcommand
     if (( BASH_VERSINFO[0] < 4 )); then die 'Bash 4 or newer is required'; return; fi
-    script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 2
+    script_dir=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P) || return 2
     config=$script_dir/LinSecGuard.conf
     if [[ ${1-} == --config ]]; then
         (( $# >= 2 )) || { die '--config requires a path'; return; }
@@ -277,13 +296,7 @@ main() {
             (( $# <= 1 )) || { die "$subcommand accepts one path"; return; }
             if [[ $subcommand == audit ]]; then run_audit "$@"; else check_permissions "$@"; fi
             ;;
-        auth)
-            if (( $# == 0 )) || { (( $# == 2 )) && [[ $1 == user || $1 == ip ]] && [[ -n $2 ]]; }; then
-                check_auth "$@"
-            else
-                die 'Use auth or auth user|ip VALUE'
-            fi
-            ;;
+        auth) check_auth "$@" ;;
         manage)
             # shellcheck source=lib/admin.sh
             source "$script_dir/lib/admin.sh" || { die 'Could not load admin commands'; return; }

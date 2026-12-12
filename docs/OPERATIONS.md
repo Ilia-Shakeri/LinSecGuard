@@ -24,3 +24,9 @@ After a firewall change, review `firewall` and verify the intended client can st
 Use your distro's OpenSSH and firewall tools for installation, network policy, daemon configuration, and reboot. Review effective OpenSSH defaults and any connection-specific `Match` rules. When changing SSH access, keep a working session and console, verify the configuration with `sshd -t`, and test a separate connection before closing the original session. [OpenSSH manual](https://man.openbsd.org/sshd.8)
 
 The firewall check uses the first installed tool in this order: UFW, firewalld, nftables, iptables with ip6tables. On a host with multiple firewall tools, inspect the active rules with the host's own tools as well. The write commands use UFW only and leave its activation state as-is.
+
+## Reading reports
+
+The authentication check samples the last 5,000 lines of a readable auth file, or the last 5,000 entries from the SSH system journal units over 24 hours. An empty match list describes only that sample. Use `auth --log-file FILE` with an exported plain-text log to review another period. [journalctl manual](https://www.freedesktop.org/software/systemd/man/255/journalctl.html)
+
+The service status command treats systemd's known inactive state as a completed query. Check the printed state before making a change. [systemctl manual](https://www.freedesktop.org/software/systemd/man/256/systemctl.html)

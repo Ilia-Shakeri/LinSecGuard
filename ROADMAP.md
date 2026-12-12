@@ -9,7 +9,7 @@ Each step gets its own test run, documentation update, and commit. Push the comm
 | 3. Admin workflows | Add explicit commands for services, file modes, UFW rules, and updates. Document SSH and firewall bootstrap through native tools. | [Linux fixtures](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958337500) passed on `58f6f8f`. They cover arguments, dry runs, errors, console guards, and file types. | Done |
 | 4. Test and build gates | Add ShellCheck and native Ubuntu smoke checks to Linux CI. | [Lint, fixtures, and both native jobs](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958665621) passed on `2a5b57a` after correcting the lint failure on the [first run](https://github.com/Ilia-Shakeri/LinSecGuard/actions/runs/48958496998). | Done |
 | 5. Brand and docs | Create an original terminal-shield mark. Rewrite the README and document config, operation, limits, and contribution steps. | Rendered the artwork at 104 pixels on light and dark backgrounds. Checked local links and exercised the CLI examples. | Done |
-| 6. Final review | Score the result, list remaining issues, fix them, and repeat until the evidence supports a score above 95. | Re-run both local and hosted gates after each fix and report any unverified behavior. | Pending |
+| 6. Final review | Score the result, list remaining issues, fix them, and repeat until the evidence supports a score above 95. | Re-run lint, regression fixtures, and native smoke checks. | Review found four issues at 88/100. Fixed journal visibility, trailing-slash symlinks, inactive unit status, and config discovery under CDPATH. |
 
 ## Baseline findings
 
