@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 from policy import evaluate
 from compare import build_drift, drift_state
 from export import export_summary
+from report_store import retention
 
 
 class EnterpriseTests(unittest.TestCase):
@@ -117,6 +119,34 @@ class EnterpriseTests(unittest.TestCase):
         })
         self.assertEqual(rows[2]["status"], "incomplete")
         self.assertNotIn(str(self.root), output.getvalue())
+
+    def test_csv_export_allows_column_projection(self):
+        self.save_report(permissions=1)
+        output = io.StringIO()
+        export_summary(self.report, output, ("check", "status"))
+        self.assertEqual(output.getvalue().splitlines()[0], "check,status")
+        with self.assertRaisesRegex(ValueError, "known CSV columns"):
+            export_summary(self.report, output, ("hostname",))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "uses Linux directory descriptors")
+    def test_retention_plans_then_deletes_only_owned_matching_old_reports(self):
+        old = self.root / "linsecguard-audit-old.json"
+        recent = self.root / "linsecguard-audit-recent.json"
+        unrelated = self.root / "notes.json"
+        for file in (old, recent, unrelated):
+            file.touch()
+        os.utime(old, (10, 10))
+        os.utime(unrelated, (10, 10))
+        link = self.root / "linsecguard-audit-link.json"
+        link.symlink_to(unrelated)
+        plan = retention(self.root, 1)
+        self.assertEqual(plan["eligible"], [old.name])
+        self.assertEqual(plan["deleted"], [])
+        self.assertTrue(old.exists())
+        applied = retention(self.root, 1, apply=True)
+        self.assertEqual(applied["deleted"], [old.name])
+        self.assertEqual(applied["failed"], [])
+        self.assertTrue(recent.exists() and unrelated.exists() and link.is_symlink())
 
 
 if __name__ == "__main__":

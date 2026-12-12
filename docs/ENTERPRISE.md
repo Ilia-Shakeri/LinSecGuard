@@ -55,3 +55,5 @@ Run `LinSecGuard.sh compare --format json before.json after.json` for versioned 
 Fleet collection does not call `manage`. For operator-driven host changes, use the separate `manage` command with an explicit apply flag and optional private change log. [Change audit trail](OPERATIONS.md#plan-and-apply)
 
 Run `LinSecGuard.sh export audit.json > audit.csv` to send one row per check to a spreadsheet, dashboard, or data import. The CSV has profile, filesystem scope, check, status, and exit code columns. It carries no host name or raw tool output. CSV is the first export. Customer demand for any other integration still needs a pilot.
+
+Use `export --columns check,status audit.json` to reduce exported fields. Keep reports in a dedicated directory owned by the operator. Name eligible files `linsecguard-audit-ID.json`. Run `retention 30 ./reports` to list regular report files older than 30 days by modification time. Add `--apply` after reviewing the plan. This only affects local files. Set retention separately in any destination system.
