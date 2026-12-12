@@ -36,6 +36,7 @@ def write_capture(screen, destination):
             row.append([cell.data, cell.fg, cell.bg, cell.bold, cell.reverse])
         cells.append(row)
     assert any("Choose a read-only host check" in row for row in screen.display)
+    assert any("─" in row for row in screen.display)
     Path(destination).write_text(json.dumps(cells), encoding="utf-8")
 
 
@@ -49,6 +50,8 @@ def smoke(destination):
     try:
         screen = pyte.Screen(80, 24)
         stream = pyte.ByteStream(screen)
+        # The launcher uses the C locale, so Whiptail sends DEC line graphics.
+        stream.use_utf8 = False
         read_until(terminal, screen, stream, "Choose a read-only host check", "Full audit", "Exit")
         write_capture(screen, destination)
         os.write(terminal, b"\r")
