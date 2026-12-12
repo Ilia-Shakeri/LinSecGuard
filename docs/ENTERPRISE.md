@@ -34,6 +34,8 @@ Run `python3 scripts/pilot.py` on a disposable Ubuntu host with systemd and ipro
 
 For a customer pilot, agree on the host scope and data fields first. Record setup time, reviewer-confirmed findings, false positives, and the time from ticket creation to fix. Track the number of hosts and runs behind each result.
 
+See the [measured pilot and customer brief](PILOT.md) for the first two verified environments.
+
 ## Fleet collection
 
 Install LinSecGuard on hosts you administer. Run `LinSecGuard.sh fleet --profile quick --one-file-system PATH` from your existing scheduler or configuration manager. It always emits a JSON summary and returns the audit status. A run with status 2 can still contain partial results.

@@ -55,6 +55,17 @@ You can also clone [the source repo](https://github.com/Ilia-Shakeri/LinSecGuard
 
 JSON stores the profile, filesystem scope, and check exit codes. The text audit includes host details. Keep text reports private.
 
+## Fleet checks
+
+```bash
+mkdir -p reports
+./LinSecGuard.sh fleet --profile quick --one-file-system "$HOME" > reports/linsecguard-audit-initial.json
+./LinSecGuard.sh policy reports/linsecguard-audit-initial.json docs/examples/platform-policy.json
+./LinSecGuard.sh export --columns check,status reports/linsecguard-audit-initial.json
+```
+
+Fleet mode is headless and read-only. Each check has a time limit and the JSON identifies partial results. The [enterprise guide](docs/ENTERPRISE.md) covers Ansible, team rules, expiring exceptions, drift, and report retention. The [pilot page](docs/PILOT.md) records measured results on two disposable Ubuntu hosts.
+
 Audit exit codes are `0` for complete, `1` for an SSH or file-permission finding, and `2` for incomplete or invalid use. Comparison uses the same codes for equal statuses, changed statuses, and invalid input.
 
 ### Extended checks with Lynis
