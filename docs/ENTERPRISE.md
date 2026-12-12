@@ -1,0 +1,29 @@
+# Enterprise adoption plan
+
+## First team
+
+Start with a Linux platform team that maintains Ubuntu and Fedora hosts, already uses configuration management, and has to check for hardening drift. The platform lead owns rollout. Security reviewers own rules and exceptions. Service owners own fixes. The first job is to make post-change checks repeatable and give reviewers evidence they can compare.
+
+Ask the team which checks take time, which alerts they currently ignore, which data may leave a host, and what they would need before scheduling a scan. Validate the same work with two distinct teams before adding a hosted control plane.
+
+## Ordered checkpoints
+
+| Step | Work | Acceptance |
+| --- | --- | --- |
+| 1 | Define the first buyer and job. | The buyer, operator, use case, and discovery questions are written down. |
+| 2 | Run a measured pilot. | Start with a repeatable test-host pilot. A customer pilot needs a willing team and access to a fleet. |
+| 3 | Provide a headless fleet entry. | Existing automation can run an unprivileged audit and collect a result. |
+| 4 | Keep Lynis optional. | A regular fleet audit works with Lynis present or absent. Its optional report has a separate contract. |
+| 5 | Add team policy files. | A versioned file defines severity and which check outcomes fail policy. |
+| 6 | Add time-limited exceptions. | Each exception has an owner, reason, and expiry. Exceptions cannot hide missing results. |
+| 7 | Track drift. | The tool shows new, fixed, open, and unavailable results. |
+| 8 | Keep fleet scans read-only. | Fleet entry points cannot apply host changes. Explicit admin actions can write an audit trail. |
+| 9 | Add an export for existing tools. | Export a status summary in a format that can be imported without raw host data. |
+| 10 | Control exported data and retention. | Teams can choose exported fields and review an expiry plan before deleting reports. |
+| 11 | Publish a support matrix. | Platforms and dependencies are tied to the checks CI actually runs. |
+| 12 | Make install and upgrade verifiable. | Validate the package and bill of materials, and prepare signature verification for a public tag. |
+| 13 | Show partial results and timeouts. | One slow check has a time limit and the rest of the audit still runs. |
+| 14 | Give users a support path. | Document issue and private disclosure routes and what support the project can provide. |
+| 15 | Publish pilot evidence. | Record measured test-host results. Publish customer figures only after a real pilot and consent. |
+
+Test, document, commit, and push each checkpoint in order. Record open evidence separately from results. See the [original upgrade roadmap](../ROADMAP.md).
