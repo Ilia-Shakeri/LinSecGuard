@@ -230,6 +230,7 @@ Commands
   updates               Check for updates using local package metadata
   audit [PATH]          Run all seven checks
   help                  Show this help
+  --version             Show the installed version
 
 Changes (dry run unless --apply is passed)
   manage [--apply] [--local-console] service ACTION UNIT.service
@@ -285,6 +286,13 @@ main() {
     if [[ $subcommand == help || $subcommand == --help || $subcommand == -h ]]; then
         (( $# == 0 )) || { die 'help takes no arguments'; return; }
         usage
+        return
+    fi
+    if [[ $subcommand == --version || $subcommand == version ]]; then
+        (( $# == 0 )) || { die 'version takes no arguments'; return; }
+        local version
+        IFS= read -r version < "$script_dir/VERSION" || { die 'Could not read VERSION'; return; }
+        printf 'LinSecGuard %s\n' "${version%$'\r'}"
         return
     fi
     load_config "$config" || return 2

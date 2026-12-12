@@ -23,7 +23,9 @@ jobs:
       - name: ShellCheck
         run: shellcheck --external-sources --check-sourced LinSecGuard.sh tests/checks.sh
       - name: Check fixtures
-        run: bash tests/checks.sh
+        run: |
+          bash tests/portable.sh
+          bash tests/checks.sh
 
   native:
     name: Native smoke (${{ matrix.os }})
