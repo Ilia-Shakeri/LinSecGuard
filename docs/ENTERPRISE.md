@@ -47,3 +47,7 @@ Use the built-in checks for scheduled fleet runs. Lynis is an explicit extended 
 Save a fleet summary to a local file, then run `LinSecGuard.sh policy audit.json docs/examples/platform-policy.json`. The [example policy](examples/platform-policy.json) sets severity, whether a finding fails policy, and whether the check must complete. Unlisted checks stay in the audit summary. Policy exit 0 means no failing rule, exit 1 means a finding failed policy, and exit 2 means a required result or valid input was missing. A rule for a check outside the audit profile reports `skipped`.
 
 Add an optional `exceptions` object keyed by check. Each entry needs an `owner`, a `reason`, and an `expires_on` date in `YYYY-MM-DD` form. An exception ends at the start of that date in UTC. It can waive a finding while active. An unavailable check still follows the rule's completeness requirement. Owner and reason stay in the local policy file.
+
+## Drift
+
+Run `LinSecGuard.sh compare --format json before.json after.json` for versioned per-check drift with `new`, `fixed`, `open`, `clear`, or `unavailable`. Compare the same host, path, profile, and filesystem scope. When either run was incomplete, the comparison marks that check unavailable. An unavailable check cannot prove a finding was fixed.

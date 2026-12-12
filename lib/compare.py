@@ -1,5 +1,6 @@
 """Compare two LinSecGuard JSON audit summaries."""
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -68,24 +69,51 @@ def read_summary(path):
     return report["profile"], report["filesystem_scope"], codes
 
 
-def compare(before_path, after_path):
+def drift_state(before, after):
+    if 2 in (before, after):
+        return "unavailable"
+    if before == after:
+        return "open" if after == 1 else "clear"
+    return "new" if after == 1 else "fixed"
+
+
+def build_drift(before_path, after_path):
     before_profile, before_scope, before = read_summary(before_path)
     after_profile, after_scope, after = read_summary(after_path)
     if (before_profile, before_scope) != (after_profile, after_scope):
         raise ValueError("summaries must use the same profile and filesystem scope")
-    changed = False
-    for check in before:
-        if before[check] != after[check]:
-            print(f"{check}: {LABELS[before[check]]} -> {LABELS[after[check]]}")
-            changed = True
-    if not changed:
+    rows = [
+        {"check": check, "before": LABELS[before[check]], "after": LABELS[after[check]],
+         "state": drift_state(before[check], after[check])}
+        for check in before
+    ]
+    return {
+        "schema_version": 1, "source": "linsecguard-drift", "profile": before_profile,
+        "filesystem_scope": before_scope, "checks": rows, "exit_code": int(before != after),
+    }
+
+
+def compare(before_path, after_path, output_format="text"):
+    report = build_drift(before_path, after_path)
+    if output_format == "json":
+        print(json.dumps(report, separators=(",", ":")))
+        return report["exit_code"]
+    for row in report["checks"]:
+        if row["state"] != "clear":
+            print(f'{row["check"]}: {row["before"]} -> {row["after"]} [{row["state"]}]')
+    if report["exit_code"] == 0:
         print("No check status changed.")
-    return int(changed)
+    return report["exit_code"]
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    parser.add_argument("before")
+    parser.add_argument("after")
+    args = parser.parse_args()
     try:
-        sys.exit(compare(*sys.argv[1:]))
+        sys.exit(compare(args.before, args.after, args.format))
     except (OSError, ValueError, RecursionError) as error:
         print(f"Error: {error}", file=sys.stderr)
         sys.exit(2)

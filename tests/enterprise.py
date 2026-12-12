@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib"))
 
 from policy import evaluate
+from compare import build_drift, drift_state
 
 
 class EnterpriseTests(unittest.TestCase):
@@ -89,6 +90,18 @@ class EnterpriseTests(unittest.TestCase):
         self.save_policy(exceptions={"permissions": {"owner": "", "reason": "sample", "expires_on": "2030-01-02"}})
         with self.assertRaisesRegex(ValueError, "invalid policy exception"):
             evaluate(self.report, self.policy)
+
+    def test_drift_keeps_incomplete_results_visible(self):
+        before = self.root / "before.json"
+        self.save_report(permissions=1, ports=1)
+        self.report.replace(before)
+        self.save_report(permissions=2, ports=0)
+        changes = build_drift(before, self.report)
+        states = {row["check"]: row["state"] for row in changes["checks"]}
+        self.assertEqual(states, {"services": "clear", "permissions": "unavailable", "ports": "fixed"})
+        self.assertEqual(changes["exit_code"], 1)
+        self.assertEqual(drift_state(0, 1), "new")
+        self.assertEqual(drift_state(1, 1), "open")
 
 
 if __name__ == "__main__":

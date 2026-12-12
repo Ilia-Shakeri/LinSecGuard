@@ -306,7 +306,8 @@ Commands
                         Run a quick scan or all seven checks (default)
   fleet [--profile quick|full] [--one-file-system] [PATH]
                         Run a headless, read-only audit and emit JSON
-  compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
+  compare [--format text|json] BEFORE AFTER
+                        Show drift between JSON summaries (Python 3)
   policy REPORT RULES   Evaluate a fleet summary against a policy (Python 3)
   doctor                Check config and tool availability
   lynis [--report FILE] [--format text|json]
@@ -389,7 +390,6 @@ main() {
         return
     fi
     if [[ $subcommand == compare ]]; then
-        (( $# == 2 )) || { die 'compare needs two summary files'; return; }
         has python3 || { die 'Install Python 3 to compare summaries'; return; }
         python3 "$script_dir/lib/compare.py" "$@"
         return
