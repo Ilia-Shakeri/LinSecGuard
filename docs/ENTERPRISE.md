@@ -27,3 +27,9 @@ Ask the team which checks take time, which alerts they currently ignore, which d
 | 15 | Publish pilot evidence. | Record measured test-host results. Publish customer figures only after a real pilot and consent. |
 
 Test, document, commit, and push each checkpoint in order. Record open evidence separately from results. See the [original upgrade roadmap](../ROADMAP.md).
+
+## Pilot recipe
+
+Run `python3 scripts/pilot.py` on a disposable Ubuntu host with systemd and iproute2. The pilot times a quick audit of a clean fixture, seeds one world-writable file, detects it, fixes the file, and reruns the audit. It counts only findings in that controlled scenario. CI runs the same recipe on Ubuntu 22.04 and 24.04.
+
+For a customer pilot, agree on the host scope and data fields first. Record setup time, reviewer-confirmed findings, false positives, and the time from ticket creation to fix. Track the number of hosts and runs behind each result.
