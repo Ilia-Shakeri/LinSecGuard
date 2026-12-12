@@ -258,6 +258,14 @@ run 1 audit --profile quick tree
 [[ $output != *'[ssh]'* && $output != *'[updates]'* ]]
 run 2 audit --profile invalid tree
 run 2 audit --profile
+ln -s "$work/mock" bin/lynis
+run 0 doctor
+contains 'Lynis audit      lynis'
+run 1 fleet --profile full tree
+contains '"profile":"full"'
+[[ $output != *'"check":"lynis"'* && $(<"$CALLS") != *'lynis '* ]]
+run 2 fleet --format text tree
+rm bin/lynis
 run 2 audit --format invalid tree
 run 2 audit --format text --format json tree
 run 1 audit --format json --profile quick tree

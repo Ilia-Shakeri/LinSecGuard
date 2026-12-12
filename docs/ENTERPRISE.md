@@ -39,3 +39,5 @@ For a customer pilot, agree on the host scope and data fields first. Record setu
 Install LinSecGuard on hosts you administer. Run `LinSecGuard.sh fleet --profile quick --one-file-system PATH` from your existing scheduler or configuration manager. It always emits a JSON summary and returns the audit status. A run with status 2 can still contain partial results.
 
 The [Ansible playbook](examples/fleet-audit.yml) uses your inventory group `linsecguard_hosts`, with no privilege escalation or changes to the host. It checks the JSON response and reports the status. CI uses it on localhost. [Ansible command module](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html)
+
+Use the built-in checks for scheduled fleet runs. Lynis is an explicit extended scan through the dashboard or `lynis` command. Its hardening index, warnings, and suggestions use a separate report format. Fleet summaries stay comparable with or without Lynis installed. [Lynis operation](OPERATIONS.md#lynis)
