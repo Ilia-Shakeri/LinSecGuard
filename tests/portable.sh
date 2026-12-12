@@ -14,4 +14,8 @@ fi
 status=0
 "$BASH" "$repo/LinSecGuard.sh" tui </dev/null || status=$?
 [[ $status == 2 ]]
+status=0
+summary=$("$BASH" "$repo/LinSecGuard.sh" audit --format json --profile quick "$repo/tests") || status=$?
+[[ $status -le 2 && $summary == '{"schema_version":1,"profile":"quick","checks":['* ]]
+[[ $summary != *"$repo"* ]]
 printf 'Portable CLI smoke passed.\n'

@@ -199,37 +199,65 @@ check_updates() {
     esac
 }
 
+run_audit_check() {
+    if [[ $1 == permissions ]]; then check_permissions "$2"; else "check_$1"; fi
+}
+
 run_audit() {
-    local check status result=0 profile=${2:-full}
+    local check status result=0 profile=${2:-full} format=${3:-text} separator=''
+    local path=${1:-/home}
     local -a checks
     case $profile in
         quick) checks=(services permissions ports) ;;
         full) checks=(ssh firewall services permissions ports auth updates) ;;
         *) die 'Audit profile must be quick or full'; return ;;
     esac
+    if [[ $format == json ]]; then
+        printf '{"schema_version":1,"profile":"%s","checks":[' "$profile"
+    fi
     for check in "${checks[@]}"; do
-        printf '\n[%s]\n' "$check"
         status=0
-        if [[ $check == permissions ]]; then
-            check_permissions "${1:-/home}" || status=$?
+        if [[ $format == json ]]; then
+            run_audit_check "$check" "$path" >/dev/null 2>&1 || status=$?
+            printf '%s{"check":"%s","exit_code":%d}' "$separator" "$check" "$status"
+            separator=,
         else
-            "check_$check" || status=$?
+            printf '\n[%s]\n' "$check"
+            run_audit_check "$check" "$path" || status=$?
         fi
         if (( status > result )); then result=$status; fi
     done
+    if [[ $format == json ]]; then printf '],"exit_code":%d}\n' "$result"; fi
     return "$result"
 }
 
 audit_command() {
-    local profile=full
-    if [[ ${1-} == --profile ]]; then
-        (( $# >= 2 )) || { die '--profile needs quick or full'; return; }
-        profile=$2
-        shift 2
-    fi
-    if [[ ${1-} == -- ]]; then shift; fi
+    local profile='' format=''
+    while (( $# )); do
+        case $1 in
+            --profile)
+                if [[ -n $profile || ( ${2-} != quick && ${2-} != full ) ]]; then
+                    die 'Pass --profile once with quick or full'
+                    return
+                fi
+                profile=$2
+                shift 2
+                ;;
+            --format)
+                if [[ -n $format || ( ${2-} != text && ${2-} != json ) ]]; then
+                    die 'Pass --format once with text or json'
+                    return
+                fi
+                format=$2
+                shift 2
+                ;;
+            --) shift; break ;;
+            --*) die "Unknown audit option: $1"; return ;;
+            *) break ;;
+        esac
+    done
     (( $# <= 1 )) || { die 'audit accepts one scan path'; return; }
-    run_audit "${1:-/home}" "$profile"
+    run_audit "${1:-/home}" "${profile:-full}" "${format:-text}"
 }
 
 usage() {
@@ -247,7 +275,7 @@ Commands
   auth [--log-file FILE] [user|ip VALUE]
                         Show up to 10 matching SSH password failures
   updates               Check for updates using local package metadata
-  audit [--profile quick|full] [PATH]
+  audit [--profile quick|full] [--format text|json] [PATH]
                         Run a quick scan or all seven checks (default)
   help                  Show this help
   --version             Show the installed version

@@ -248,6 +248,17 @@ run 1 audit --profile quick tree
 [[ $output != *'[ssh]'* && $output != *'[updates]'* ]]
 run 2 audit --profile invalid tree
 run 2 audit --profile
+run 2 audit --format invalid tree
+run 2 audit --format text --format json tree
+run 1 audit --format json --profile quick tree
+python3 -c 'import json, sys; data = json.loads(sys.argv[1]); assert data == {
+    "schema_version": 1, "profile": "quick", "checks": [
+        {"check": "services", "exit_code": 0},
+        {"check": "permissions", "exit_code": 1},
+        {"check": "ports", "exit_code": 0},
+    ], "exit_code": 1,
+}' "$output"
+[[ $output != *example.service* && $output != *'space name'* ]]
 rm bin/systemctl
 run 2 audit tree
 contains '[updates]'
