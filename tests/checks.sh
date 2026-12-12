@@ -7,7 +7,7 @@ trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 mkdir bin tree
 export CALLS=$work/calls
-for dependency in awk cat dirname find tail python3; do
+for dependency in awk cat dirname find mktemp rm rmdir tail python3; do
     ln -s "$(command -v "$dependency")" "bin/$dependency"
 done
 cat > mock <<'MOCK'
@@ -61,6 +61,21 @@ case ${0##*/} in
     dnf)
         [[ $* == '--cacheonly check-update' ]] || exit 99
         exit "${UPDATE_EXIT:-100}"
+        ;;
+    whiptail)
+        case " $* " in
+            *' --menu '*)
+                if [[ -e $DASHBOARD_STATE ]]; then exit 1; fi
+                printf 'permissions' >&3
+                ;;
+            *' --textbox '*)
+                while [[ $1 != --textbox ]]; do shift; done
+                report=$(<"$2")
+                [[ $report == *'Check exit: 1'* ]]
+                printf 'checked' > "$DASHBOARD_STATE"
+                ;;
+            *) exit 99 ;;
+        esac
         ;;
     *) exit 99 ;;
 esac
@@ -231,4 +246,10 @@ contains '[updates]'
 rm bin/systemctl
 run 2 audit tree
 contains '[updates]'
+
+ln -s "$work/mock" bin/whiptail
+export DASHBOARD_STATE=$work/dashboard
+printf -v pty_command 'TERM=xterm PATH=%q %q %q tui tree' "$work/bin" "$BASH" "$repo/LinSecGuard.sh"
+script -qefc "$pty_command" /dev/null
+[[ $(<"$DASHBOARD_STATE") == checked ]]
 printf 'Check and admin fixtures passed.\n'

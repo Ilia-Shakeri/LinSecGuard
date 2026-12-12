@@ -220,6 +220,7 @@ Usage: LinSecGuard.sh [--config FILE] COMMAND
 
 Commands
   menu                  Interactive check menu (default)
+  tui [PATH]            Whiptail dashboard (optional)
   ssh                   Inspect effective SSH defaults
   firewall              Show firewall rules or status
   services              List running systemd services
@@ -306,6 +307,12 @@ main() {
             if [[ $subcommand == audit ]]; then run_audit "$@"; else check_permissions "$@"; fi
             ;;
         auth) check_auth "$@" ;;
+        tui)
+            (( $# <= 1 )) || { die 'tui accepts one path'; return; }
+            # shellcheck source=lib/tui.sh
+            source "$script_dir/lib/tui.sh" || { die 'Could not load the dashboard'; return; }
+            show_dashboard "$@"
+            ;;
         manage)
             # shellcheck source=lib/admin.sh
             source "$script_dir/lib/admin.sh" || { die 'Could not load admin commands'; return; }

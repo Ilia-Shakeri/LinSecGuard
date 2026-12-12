@@ -6,8 +6,12 @@ version=$(<"$repo/VERSION")
 [[ $("$BASH" "$repo/LinSecGuard.sh" --config /missing-linsecguard-config --version) == "LinSecGuard $version" ]]
 help=$("$BASH" "$repo/LinSecGuard.sh" --help)
 [[ $help == *'--version'* ]]
+[[ $help == *'Whiptail dashboard'* ]]
 if "$BASH" "$repo/LinSecGuard.sh" --version extra; then
     printf 'Version unexpectedly accepted an argument.\n' >&2
     exit 1
 fi
+status=0
+"$BASH" "$repo/LinSecGuard.sh" tui </dev/null || status=$?
+[[ $status == 2 ]]
 printf 'Portable CLI smoke passed.\n'
