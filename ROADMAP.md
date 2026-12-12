@@ -1,5 +1,22 @@
 # LinSecGuard upgrade map
 
+## Portfolio milestones
+
+| Step | Upgrade | Proof |
+| --- | --- | --- |
+| 1 | CLI version and portable smoke coverage | `de2d27c` tests version and help without a valid config. |
+| 2 | Whiptail dashboard | `c39507e` exercises the dashboard with a fixture and tests nonterminal errors. |
+| 3 | Quick and full audit profiles | `8b86dd6` checks profile membership, order, and status. |
+| 4 | JSON summaries | `8da2dbd` validates the schema and keeps raw host output out of the report. |
+| 5 | Offline report compare | `2f98ace` tests unchanged, changed, and invalid snapshots. |
+| 6 | Dependency doctor | `cc57360` reports config quality and tool availability. |
+| 7 | Single-filesystem scan | `777455f` verifies the find arguments and checks scope during comparison. |
+| 8 | Real Whiptail and Fedora 44 CI | `bd4d5a9` adds native coverage. `7fef2f4` fixes menu-redraw detection. |
+| 9 | Reproducible archive | `89b18dd` builds twice, compares hashes, and tests a fresh extraction. |
+| 10 | Tagged release gate | `908a6be` reuses CI and scans the tracked history before publishing. |
+
+## First rewrite
+
 Each step gets its own test run, documentation update, and commit. Push the commit and verify the remote branch points to it before starting the next step. Record blocked checks and failed gates here.
 
 | Step | Work | Acceptance check | State |

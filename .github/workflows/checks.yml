@@ -107,13 +107,13 @@ jobs:
           ssh_output=$(sudo bash LinSecGuard.sh ssh) || status=$?
           test "$status" -le 1
           grep -q '^PermitRootLogin: ' <<< "$ssh_output"
-          sudo bash LinSecGuard.sh firewall
-          ./LinSecGuard.sh services
+          sudo bash LinSecGuard.sh firewall > /dev/null
+          ./LinSecGuard.sh services > /dev/null
           scan_root=$(mktemp -d)
           trap 'rmdir -- "$scan_root"' EXIT
           ./LinSecGuard.sh permissions "$scan_root"
-          ./LinSecGuard.sh ports
-          sudo bash LinSecGuard.sh auth
+          ./LinSecGuard.sh ports > /dev/null
+          sudo bash LinSecGuard.sh auth > /dev/null
           ./LinSecGuard.sh updates
       - name: Apply and verify on disposable runner
         run: |

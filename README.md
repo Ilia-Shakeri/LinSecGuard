@@ -4,42 +4,53 @@
 
 # LinSecGuard
 
-LinSecGuard audits a Linux host from a Bash CLI or interactive menu. Review SSH defaults, firewall rules, services, file modes, listening sockets, login failures, and package updates in one run. Plan a supported host change with `manage`, then apply it explicitly.
+LinSecGuard is a Linux host audit tool with a Bash CLI and an optional Whiptail dashboard. It checks SSH, firewall rules, services, file permissions, listening sockets, login failures, and package updates. Save a compact report to compare audits after a change.
 
 [![Checks](https://github.com/Ilia-Shakeri/LinSecGuard/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Ilia-Shakeri/LinSecGuard/actions/workflows/checks.yml)
+[Releases](https://github.com/Ilia-Shakeri/LinSecGuard/releases)
 [MIT License](LICENSE)
 
-## Quick start
+![LinSecGuard's real Whiptail menu showing its eight read-only choices](assets/dashboard.png)
+
+*Dashboard captured from the program running in an Ubuntu CI terminal.*
+
+## Get started
+
+Download the archive and `SHA256SUMS` from the [latest release](https://github.com/Ilia-Shakeri/LinSecGuard/releases/latest) into the same directory.
 
 ```bash
-git clone https://github.com/Ilia-Shakeri/LinSecGuard.git
-cd LinSecGuard
-./LinSecGuard.sh --help
-./LinSecGuard.sh audit "$HOME"
+sha256sum -c SHA256SUMS && tar -xzf linsecguard-1.0.0.tar.gz
+cd linsecguard-1.0.0
+./LinSecGuard.sh --version
+./LinSecGuard.sh doctor
+./LinSecGuard.sh audit --profile quick --one-file-system "$HOME"
 ```
 
-Run `./LinSecGuard.sh` to open the menu. Use `bash LinSecGuard.sh` if your checkout does not preserve executable permissions.
+You can also clone [the source repo](https://github.com/Ilia-Shakeri/LinSecGuard) and run the launcher from its root. Use `./LinSecGuard.sh tui "$HOME"` with Whiptail installed, or run `./LinSecGuard.sh` for the text menu.
 
-| Command | What it checks |
+## Checks and reports
+
+| Command | Scope |
 | --- | --- |
 | `ssh` | Effective OpenSSH defaults and an optional expected port |
-| `firewall` | Rules or status from UFW, firewalld, nftables, or the iptables pair |
-| `services` | Running systemd services |
-| `permissions [PATH]` | World-writable regular files below a path, defaulting to `/home` |
+| `firewall` | UFW, firewalld, nftables, or the iptables pair |
+| `services` | Running systemd units |
+| `permissions [--one-file-system] [PATH]` | World-writable regular files |
 | `ports` | Local TCP and UDP listening sockets |
-| `auth` | Up to ten SSH password failures from the available log sample |
-| `updates` | An APT simulation or a DNF/YUM check using local package metadata |
-| `audit [PATH]` | All seven checks in order |
+| `auth [--log-file FILE] [user\|ip VALUE]` | Recent SSH password failures from an accessible sample |
+| `updates` | APT simulation or a DNF, DNF5, or YUM check using local metadata |
+| `audit` | Full audit by default, or quick audit for services, permissions, and listeners |
 
-Use `auth user VALUE` or `auth ip VALUE` to match a log field. Pass `auth --log-file FILE` to use a specific plain-text log. The SSH check reports configuration defaults. Listener output shows local sockets. Use a separate client to confirm network reachability.
+```bash
+./LinSecGuard.sh audit --profile quick --format json "$HOME" > before.json
+# Run the same audit again after a host change.
+./LinSecGuard.sh audit --profile quick --format json "$HOME" > after.json
+./LinSecGuard.sh compare before.json after.json
+```
 
-| Exit | Meaning |
-| --- | --- |
-| 0 | Check completed without a flagged finding |
-| 1 | At least one SSH or file-permission finding |
-| 2 | Incomplete check, invalid input, or failed change |
+JSON stores the profile, filesystem scope, and check exit codes. The text audit includes host details. Keep text reports private.
 
-A full audit runs every check and returns the highest status. Reports go to stdout and errors to stderr. Keep captured reports private because they can disclose host details.
+Audit exit codes are `0` for complete, `1` for an SSH or file-permission finding, and `2` for incomplete or invalid use. Comparison uses the same codes for equal statuses, changed statuses, and invalid input.
 
 ## Plan a change
 
@@ -48,16 +59,16 @@ A full audit runs every check and returns the highest status. Reports go to stdo
 ./LinSecGuard.sh manage --apply permissions './shared file'
 ```
 
-The first command prints a plan. The second clears the world-write bit. Other commands handle an exact systemd unit, one UFW rule, or a package upgrade. Use the [operations guide](docs/OPERATIONS.md) for console requirements, SSH and firewall setup, and post-change checks.
+The first command prints a plan. The second clears the world-write bit. Other commands handle exact systemd units, UFW rules, and package upgrades. The [operations guide](docs/OPERATIONS.md) covers privileges, console access, and post-change checks.
 
-## Requirements and settings
+## Requirements
 
-- Bash 4+ and GNU userland on Linux. Native smoke tests cover Ubuntu 22.04 and 24.04.
-- Commands use the host tools they inspect. SSH, firewall, and auth data may require existing permissions. Python 3 is required for file-mode changes and IP validation.
-- The default settings file is `LinSecGuard.conf` beside the launcher. Pass `--config FILE` before the command to use another file. `SSH_PORT` accepts a port from 1 to 65535 or a blank value. Existing `LOG_FILE` entries are accepted during migration. Use shell redirection for report retention.
+- Linux, Bash 4+, and GNU userland. Run `doctor` to see which host tools are available.
+- Whiptail for the dashboard. Python 3 for report comparison, file-mode changes, and IP validation.
+- `LinSecGuard.conf` sits beside the launcher. Set `SSH_PORT` when you want to check an expected port. Pass `--config FILE` before a command to use another file.
 
-## Development
+## Project and tests
 
-LinSecGuard began as a first Bash project. The upgrade kept the menu and added scriptable checks, explicit exit codes, dry-run admin commands, and both fixture and native Linux tests.
+LinSecGuard began as a first Bash project. The rewrite shares one check engine across the CLI and both menus. It uses Python for JSON validation and safe file-mode changes. GitHub Actions runs ShellCheck, fixture tests, native Ubuntu 22.04 and 24.04 host checks, a Fedora 44 DNF5 check, and real Whiptail key navigation. Releases run the same gates and ship a reproducible archive with a checksum.
 
-Read the [upgrade map](ROADMAP.md) for the defect audit and checkpoints. See [Contributing](CONTRIBUTING.md) to run tests or reproduce an issue.
+See the [roadmap](ROADMAP.md) for milestones, the [contributor guide](CONTRIBUTING.md) to run tests, and the [release notes](docs/RELEASE-NOTES.md) for the latest changes.
