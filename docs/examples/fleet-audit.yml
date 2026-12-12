@@ -1,0 +1,36 @@
+---
+- name: Collect LinSecGuard status on enrolled Linux hosts
+  hosts: "{{ linsecguard_hosts | default('linsecguard_hosts') }}"
+  gather_facts: false
+  become: false
+  vars:
+    linsecguard_executable: /opt/linsecguard/LinSecGuard.sh
+    linsecguard_profile: quick
+    linsecguard_scan_path: /home
+  tasks:
+    - name: Run read-only audit
+      ansible.builtin.command:
+        argv:
+          - "{{ linsecguard_executable }}"
+          - fleet
+          - --profile
+          - "{{ linsecguard_profile }}"
+          - --one-file-system
+          - --
+          - "{{ linsecguard_scan_path }}"
+        expand_argument_vars: false
+      register: linsecguard_result
+      changed_when: false
+      failed_when: linsecguard_result.rc not in [0, 1, 2] or not linsecguard_result.stdout
+      no_log: true
+
+    - name: Check that the summary matches the process status
+      ansible.builtin.assert:
+        that:
+          - (linsecguard_result.stdout | from_json).exit_code == linsecguard_result.rc
+        quiet: true
+      no_log: true
+
+    - name: Show audit status without raw output
+      ansible.builtin.debug:
+        msg: "LinSecGuard audit status {{ linsecguard_result.rc }}"

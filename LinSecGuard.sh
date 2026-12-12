@@ -304,6 +304,8 @@ Commands
   updates               Check for updates using local package metadata
   audit [--profile quick|full] [--format text|json] [--one-file-system] [PATH]
                         Run a quick scan or all seven checks (default)
+  fleet [--profile quick|full] [--one-file-system] [PATH]
+                        Run a headless, read-only audit and emit JSON
   compare BEFORE AFTER  Compare two JSON summaries offline (Python 3)
   doctor                Check config and tool availability
   lynis [--report FILE] [--format text|json]
@@ -411,6 +413,7 @@ main() {
             ;;
         permissions) permissions_command "$@" ;;
         audit) audit_command "$@" ;;
+        fleet) audit_command --format json "$@" ;;
         auth) check_auth "$@" ;;
         tui)
             (( $# <= 1 )) || { die 'tui accepts one path'; return; }

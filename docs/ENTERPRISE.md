@@ -33,3 +33,9 @@ Test, document, commit, and push each checkpoint in order. Record open evidence 
 Run `python3 scripts/pilot.py` on a disposable Ubuntu host with systemd and iproute2. The pilot times a quick audit of a clean fixture, seeds one world-writable file, detects it, fixes the file, and reruns the audit. It counts only findings in that controlled scenario. CI runs the same recipe on Ubuntu 22.04 and 24.04.
 
 For a customer pilot, agree on the host scope and data fields first. Record setup time, reviewer-confirmed findings, false positives, and the time from ticket creation to fix. Track the number of hosts and runs behind each result.
+
+## Fleet collection
+
+Install LinSecGuard on hosts you administer. Run `LinSecGuard.sh fleet --profile quick --one-file-system PATH` from your existing scheduler or configuration manager. It always emits a JSON summary and returns the audit status. A run with status 2 can still contain partial results.
+
+The [Ansible playbook](examples/fleet-audit.yml) uses your inventory group `linsecguard_hosts`, with no privilege escalation or changes to the host. It checks the JSON response and reports the status. CI uses it on localhost. [Ansible command module](https://docs.ansible.com/projects/ansible/latest/collections/ansible/builtin/command_module.html)

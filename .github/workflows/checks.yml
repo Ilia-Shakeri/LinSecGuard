@@ -170,3 +170,12 @@ jobs:
           fi
       - name: Measure the controlled fleet pilot
         run: python3 scripts/pilot.py
+      - name: Exercise the fleet playbook on localhost
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          sudo apt-get install -y --no-install-recommends ansible-core
+          scan_root=$(mktemp -d)
+          trap 'rmdir -- "$scan_root"' EXIT
+          ansible-playbook -i 'localhost,' -c local docs/examples/fleet-audit.yml \
+            -e linsecguard_hosts=all -e "linsecguard_executable=$PWD/LinSecGuard.sh" \
+            -e "linsecguard_scan_path=$scan_root"
