@@ -9,7 +9,7 @@ mkdir bin tree
 export CALLS=$work/calls
 export REAL_FIND
 REAL_FIND=$(command -v find)
-for dependency in awk cat dirname mktemp rm rmdir tail python3; do
+for dependency in awk cat dirname mktemp rm rmdir tail python3 timeout sleep; do
     ln -s "$(command -v "$dependency")" "bin/$dependency"
 done
 cat > mock <<'MOCK'
@@ -39,6 +39,7 @@ case ${0##*/} in
         esac
         ;;
     ss|netstat)
+        if [[ -n ${PORT_DELAY:-} ]]; then sleep "$PORT_DELAY"; fi
         [[ $* == '-lntup' ]] || exit 99
         printf '%s fixture\n' "${0##*/}"
         exit "${PORT_EXIT:-0}"
@@ -275,6 +276,13 @@ run 1 fleet --profile full tree
 contains '"profile":"full"'
 [[ $output != *'"check":"lynis"'* && $(<"$CALLS") != *'lynis '* ]]
 run 2 fleet --format text tree
+PORT_DELAY=3 run 2 fleet --profile quick --timeout 1 tree
+contains '"check":"ports","exit_code":2,"detail":"timeout"'
+contains '"report_status":"partial"'
+printf '%s\n' "$output" > partial.json
+run 0 export partial.json
+contains 'quick,all,ports,incomplete,2'
+run 2 fleet --timeout 0 tree
 rm bin/lynis
 run 2 audit --format invalid tree
 run 2 audit --format text --format json tree

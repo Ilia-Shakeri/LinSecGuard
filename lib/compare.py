@@ -39,18 +39,24 @@ def read_json(path):
 
 def read_summary(path):
     report = read_json(path)
+    version = report.get("schema_version") if isinstance(report, dict) else None
+    keys = {"schema_version", "profile", "filesystem_scope", "checks", "exit_code"}
+    row_keys = {"check", "exit_code"}
+    if version == 2:
+        keys.add("report_status")
+        row_keys.add("detail")
     if (
         not isinstance(report, dict)
-        or report.keys() != {"schema_version", "profile", "filesystem_scope", "checks", "exit_code"}
-        or type(report["schema_version"]) is not int
-        or report["schema_version"] != 1
+        or report.keys() != keys
+        or type(version) is not int
+        or version not in (1, 2)
         or not isinstance(report["profile"], str)
         or report["profile"] not in PROFILES
         or report["filesystem_scope"] not in ("all", "single")
         or not isinstance(report["checks"], list)
         or not exit_code(report["exit_code"])
     ):
-        raise ValueError("expected a schema version 1 audit summary")
+        raise ValueError("expected a schema version 1 or 2 audit summary")
     expected = PROFILES[report["profile"]]
     if len(report["checks"]) != len(expected):
         raise ValueError("check list does not match the profile")
@@ -58,14 +64,25 @@ def read_summary(path):
     for check, row in zip(expected, report["checks"]):
         if (
             not isinstance(row, dict)
-            or row.keys() != {"check", "exit_code"}
+            or row.keys() != row_keys
             or row["check"] != check
             or not exit_code(row["exit_code"])
         ):
             raise ValueError("invalid check row")
-        codes[check] = row["exit_code"]
+        code = row["exit_code"]
+        if version == 2 and row["detail"] != LABELS[code] and (code, row["detail"]) != (2, "timeout"):
+            raise ValueError("audit detail does not match the check status")
+        codes[check] = code
     if report["exit_code"] != max(codes.values()):
         raise ValueError("overall exit code does not match the checks")
+    if version == 2:
+        expected_status = "complete"
+        if all(code == 2 for code in codes.values()):
+            expected_status = "unavailable"
+        elif 2 in codes.values():
+            expected_status = "partial"
+        if report["report_status"] != expected_status:
+            raise ValueError("report status does not match the checks")
     return report["profile"], report["filesystem_scope"], codes
 
 

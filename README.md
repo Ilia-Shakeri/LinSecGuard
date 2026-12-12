@@ -16,7 +16,7 @@ LinSecGuard is a Linux host audit tool with a Bash CLI and an optional Whiptail 
 
 ## Get started
 
-Download the archive and `SHA256SUMS` from the [latest release](https://github.com/Ilia-Shakeri/LinSecGuard/releases/latest) into the same directory.
+Download the archive, `sbom.cdx.json`, and `SHA256SUMS` from the [latest release](https://github.com/Ilia-Shakeri/LinSecGuard/releases/latest) into the same directory.
 
 ```bash
 sha256sum -c SHA256SUMS && tar -xzf linsecguard-1.0.0.tar.gz

@@ -24,7 +24,8 @@ summary=$("$BASH" "$repo/LinSecGuard.sh" audit --format json --profile quick "$r
 [[ $summary != *"$repo"* ]]
 status=0
 fleet=$("$BASH" "$repo/LinSecGuard.sh" fleet --profile quick "$repo/tests") || status=$?
-[[ $status -le 2 && $fleet == "$summary" ]]
+[[ $status -le 2 && $fleet == '{"schema_version":2,"profile":"quick",'*'"report_status":'* ]]
+[[ $fleet != *"$repo"* ]]
 status=0
 doctor=$("$BASH" "$repo/LinSecGuard.sh" --config /missing-linsecguard-config doctor) || status=$?
 [[ $status == 2 && $doctor == *'missing or invalid'* ]]

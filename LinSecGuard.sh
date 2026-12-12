@@ -218,39 +218,82 @@ check_updates() {
 }
 
 run_audit_check() {
-    if [[ $1 == permissions ]]; then check_permissions "$2" "$3"; else "check_$1"; fi
+    local check=$1 path=$2 scope=$3 deadline=$4
+    if [[ -n $deadline ]]; then
+        local -a arguments=("$check")
+        if [[ $check == permissions ]]; then
+            if [[ $scope == single ]]; then arguments+=(--one-file-system); fi
+            arguments+=(-- "$path")
+        fi
+        timeout --kill-after=5s "${deadline}s" "$BASH" "$script_dir/LinSecGuard.sh" \
+            --config "$config" "${arguments[@]}"
+    elif [[ $check == permissions ]]; then
+        check_permissions "$path" "$scope"
+    else
+        "check_$check"
+    fi
 }
 
 run_audit() {
     local check status result=0 profile=${2:-full} format=${3:-text} separator=''
-    local path=${1:-/home} scope=${4:-all}
+    local path=${1:-/home} scope=${4:-all} deadline=${5-}
+    local version=1 detail completed=0 report_status=complete
     local -a checks
     case $profile in
         quick) checks=(services permissions ports) ;;
         full) checks=(ssh firewall services permissions ports auth updates) ;;
         *) die 'Audit profile must be quick or full'; return ;;
     esac
+    if [[ -n $deadline ]]; then
+        has timeout || { die 'GNU timeout is required for timed audits'; return; }
+        version=2
+    fi
     if [[ $format == json ]]; then
-        printf '{"schema_version":1,"profile":"%s","filesystem_scope":"%s","checks":[' "$profile" "$scope"
+        printf '{"schema_version":%d,"profile":"%s","filesystem_scope":"%s","checks":[' "$version" "$profile" "$scope"
     fi
     for check in "${checks[@]}"; do
         status=0
         if [[ $format == json ]]; then
-            run_audit_check "$check" "$path" "$scope" >/dev/null 2>&1 || status=$?
-            printf '%s{"check":"%s","exit_code":%d}' "$separator" "$check" "$status"
-            separator=,
+            run_audit_check "$check" "$path" "$scope" "$deadline" >/dev/null 2>&1 || status=$?
         else
             printf '\n[%s]\n' "$check"
-            run_audit_check "$check" "$path" "$scope" || status=$?
+            run_audit_check "$check" "$path" "$scope" "$deadline" || status=$?
         fi
+        case $status in
+            0) detail=complete ;;
+            1) detail=finding ;;
+            124) detail=timeout; status=2 ;;
+            *) detail=incomplete; status=2 ;;
+        esac
+        if [[ $format == json ]]; then
+            printf '%s{"check":"%s","exit_code":%d' "$separator" "$check" "$status"
+            if (( version == 2 )); then printf ',"detail":"%s"' "$detail"; fi
+            printf '}'
+            separator=,
+        elif [[ $detail == timeout ]]; then
+            printf 'Error: %s exceeded its %s second limit.\n' "$check" "$deadline" >&2
+        fi
+        if (( status < 2 )); then (( completed += 1 )); fi
         if (( status > result )); then result=$status; fi
     done
-    if [[ $format == json ]]; then printf '],"exit_code":%d}\n' "$result"; fi
+    if [[ $format == json ]]; then
+        printf '],"exit_code":%d' "$result"
+        if (( version == 2 )); then
+            if (( completed == 0 )); then
+                report_status=unavailable
+            elif (( result == 2 )); then
+                report_status=partial
+            fi
+            printf ',"report_status":"%s"' "$report_status"
+        fi
+        printf '}\n'
+    fi
     return "$result"
 }
 
 audit_command() {
-    local profile='' format='' scope=all
+    local default_deadline=$1 profile='' format='' scope=all deadline=''
+    shift
     while (( $# )); do
         case $1 in
             --profile)
@@ -274,13 +317,21 @@ audit_command() {
                 scope=single
                 shift
                 ;;
+            --timeout)
+                if [[ -n $deadline || ! ${2-} =~ ^[1-9][0-9]{0,2}$ ]] || (( 10#$2 > 900 )); then
+                    die 'Pass --timeout once with 1 to 900 seconds'
+                    return
+                fi
+                deadline=$2
+                shift 2
+                ;;
             --) shift; break ;;
             --*) die "Unknown audit option: $1"; return ;;
             *) break ;;
         esac
     done
     (( $# <= 1 )) || { die 'audit accepts one scan path'; return; }
-    run_audit "${1:-/home}" "${profile:-full}" "${format:-text}" "$scope"
+    run_audit "${1:-/home}" "${profile:-full}" "${format:-text}" "$scope" "${deadline:-$default_deadline}"
 }
 
 usage() {
@@ -302,9 +353,9 @@ Commands
   auth [--log-file FILE] [user|ip VALUE]
                         Show up to 10 matching SSH password failures
   updates               Check for updates using local package metadata
-  audit [--profile quick|full] [--format text|json] [--one-file-system] [PATH]
+  audit [--profile quick|full] [--format text|json] [--one-file-system] [--timeout SECONDS] [PATH]
                         Run a quick scan or all seven checks (default)
-  fleet [--profile quick|full] [--one-file-system] [PATH]
+  fleet [--profile quick|full] [--one-file-system] [--timeout SECONDS] [PATH]
                         Run a headless, read-only audit and emit JSON
   compare [--format text|json] BEFORE AFTER
                         Show drift between JSON summaries (Python 3)
@@ -433,8 +484,8 @@ main() {
             if [[ $subcommand == menu ]]; then menu; else "check_$subcommand"; fi
             ;;
         permissions) permissions_command "$@" ;;
-        audit) audit_command "$@" ;;
-        fleet) audit_command --format json "$@" ;;
+        audit) audit_command '' "$@" ;;
+        fleet) audit_command 60 --format json "$@" ;;
         auth) check_auth "$@" ;;
         tui)
             (( $# <= 1 )) || { die 'tui accepts one path'; return; }
