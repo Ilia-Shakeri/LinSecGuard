@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: write
+      attestations: write
+      id-token: write
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -30,7 +32,20 @@ jobs:
           bash scripts/build-release.sh HEAD
           cd dist
           sha256sum -c SHA256SUMS
-      - name: Publish archive and public checksum
+      - name: Sign release provenance
+        uses: actions/attest@59d89421af93a897026c735860bf21b6eb4f7b26 # v4.1.0
+        with:
+          subject-path: |
+            dist/linsecguard-*.tar.gz
+            dist/SHA256SUMS
+            dist/sbom.cdx.json
+      - name: Verify the signed archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          gh attestation verify "dist/linsecguard-$version.tar.gz" --repo "$GITHUB_REPOSITORY"
+      - name: Publish archive, SBOM, and checksum
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -38,4 +53,4 @@ jobs:
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
             --title "LinSecGuard $version" --notes-file docs/RELEASE-NOTES.md \
-            "dist/linsecguard-$version.tar.gz" dist/SHA256SUMS
+            "dist/linsecguard-$version.tar.gz" dist/SHA256SUMS dist/sbom.cdx.json

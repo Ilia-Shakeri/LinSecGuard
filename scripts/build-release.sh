@@ -18,17 +18,26 @@ fi
 
 name=linsecguard-$version
 archive=$name.tar.gz
+if python3 -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
+    python=python3
+elif python -c 'import sys; sys.exit(sys.version_info.major != 3)' >/dev/null 2>&1; then
+    python=python
+else
+    printf 'Python 3 is required to build the SBOM.\n' >&2
+    exit 2
+fi
 mkdir -p -- "$output"
 output=$(CDPATH='' cd -- "$output" && pwd -P)
 stage=$(mktemp -d "$output/.build.XXXXXX")
-trap 'rm -f -- "$stage/$archive" "$stage/SHA256SUMS"; rmdir -- "$stage"' EXIT
+trap 'rm -f -- "$stage/$archive" "$stage/SHA256SUMS" "$stage/sbom.cdx.json"; rmdir -- "$stage"' EXIT
 
 git -C "$repo" archive --format=tar --prefix="$name/" "$commit" -- \
     LinSecGuard.sh LinSecGuard.conf VERSION LICENSE README.md ROADMAP.md CONTRIBUTING.md lib docs assets |
     gzip -n > "$stage/$archive"
 (
     cd -- "$stage"
-    sha256sum -- "$archive" > SHA256SUMS
+    "$python" "$repo/scripts/sbom.py" "$archive" "$version" "$commit" > sbom.cdx.json
+    sha256sum -- "$archive" sbom.cdx.json > SHA256SUMS
 )
-mv -- "$stage/$archive" "$stage/SHA256SUMS" "$output"
-printf 'Built %s and SHA256SUMS from %s.\n' "$archive" "$commit"
+mv -- "$stage/$archive" "$stage/sbom.cdx.json" "$stage/SHA256SUMS" "$output"
+printf 'Built %s, SBOM, and SHA256SUMS from %s.\n' "$archive" "$commit"
