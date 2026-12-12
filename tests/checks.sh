@@ -231,6 +231,16 @@ run 0 manage --apply firewall allow-port tcp 443
 run 0 manage --apply --local-console firewall remove-port tcp 443
 run 0 manage --apply --local-console firewall block-ip 2001:0db8::1
 [[ $(<"$CALLS") == $'ufw allow 443/tcp\nufw delete allow 443/tcp\nufw prepend deny from 2001:db8::1' ]]
+run 0 manage --audit-log changes.jsonl firewall allow-port tcp 443
+run 0 manage --apply --audit-log changes.jsonl firewall allow-port tcp 443
+python3 -c 'import json, sys; plan, start, finish = map(json.loads, open(sys.argv[1]))
+assert [item["phase"] for item in (plan, start, finish)] == ["plan", "start", "finish"]
+assert start["id"] == finish["id"] and finish["native_exit_code"] == 0
+assert finish["operation"] == "firewall allow-port" and "443" not in finish["operation"]' changes.jsonl
+ln -s changes.jsonl untrusted.jsonl
+printf '' > "$CALLS"
+run 2 manage --apply --audit-log untrusted.jsonl firewall allow-port tcp 443
+[[ ! -s $CALLS ]]
 
 chmod 0777 ./-target
 run 0 manage permissions -target

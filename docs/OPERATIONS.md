@@ -20,6 +20,8 @@ To keep a raw report for investigation, run Lynis separately. Import a completed
 
 ## Plan and apply
 
+Add `--audit-log FILE` before an action to append private JSON Lines events. For example, `manage --apply --audit-log ./changes.jsonl permissions FILE` records start and finish around the change. A dry run records a plan. The log stores the operation, tool, correlation ID, timestamp, and native result. It omits targets and raw command output. Use a user-owned private file in a directory you control. A start without a finish means the host state needs review.
+
 Work from a trusted checkout. Read the audit before applying changes. Each invocation targets one service, file, or firewall rule. Package upgrades follow the package manager's own prompts and results.
 
 | Dry run | Effect with `--apply` after `manage` |

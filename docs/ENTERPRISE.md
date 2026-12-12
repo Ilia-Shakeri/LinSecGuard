@@ -51,3 +51,5 @@ Add an optional `exceptions` object keyed by check. Each entry needs an `owner`,
 ## Drift
 
 Run `LinSecGuard.sh compare --format json before.json after.json` for versioned per-check drift with `new`, `fixed`, `open`, `clear`, or `unavailable`. Compare the same host, path, profile, and filesystem scope. When either run was incomplete, the comparison marks that check unavailable. An unavailable check cannot prove a finding was fixed.
+
+Fleet collection does not call `manage`. For operator-driven host changes, use the separate `manage` command with an explicit apply flag and optional private change log. [Change audit trail](OPERATIONS.md#plan-and-apply)

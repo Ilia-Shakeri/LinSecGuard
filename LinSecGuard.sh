@@ -316,6 +316,7 @@ Commands
   --version             Show the installed version
 
 Changes (dry run unless --apply is passed)
+  Add --audit-log FILE before the action to record change events locally.
   manage [--apply] [--local-console] service ACTION UNIT.service
   manage [--apply] [--local-console] firewall allow-port|remove-port tcp|udp PORT
   manage [--apply] [--local-console] firewall block-ip ADDRESS
