@@ -1,0 +1,10 @@
+/dist/
+/reports/
+.env
+.env.*
+!.env.example
+*.log
+*.pem
+*.key
+__pycache__/
+.DS_Store

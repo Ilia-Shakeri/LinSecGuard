@@ -15,3 +15,5 @@ Fixture tests use temporary files and fake host commands. The GitHub workflow se
 When reporting a problem, include the LinSecGuard revision, distro, shell version, command, and exit status. Redact host names, user names, addresses, tokens, and log entries that identify people or machines.
 
 When changing a command, update its help and examples in the same commit. Add a fixture for new failure modes and include native evidence for changed host behavior when possible.
+
+Run `bash tests/package.sh` to build two archives from the same Git commit, compare the bytes, and check a fresh extraction. Use `bash scripts/build-release.sh HEAD` to write the archive and checksum to `dist/`.

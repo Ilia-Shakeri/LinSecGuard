@@ -21,11 +21,13 @@ jobs:
           bash -n lib/admin.sh
           bash -n tests/checks.sh
       - name: ShellCheck
-        run: shellcheck --external-sources --check-sourced LinSecGuard.sh tests/checks.sh
+        run: shellcheck --external-sources --check-sourced LinSecGuard.sh tests/*.sh scripts/*.sh
       - name: Check fixtures
         run: |
           bash tests/portable.sh
           bash tests/checks.sh
+      - name: Verify the release bundle
+        run: bash tests/package.sh
 
   dashboard:
     runs-on: ubuntu-24.04
