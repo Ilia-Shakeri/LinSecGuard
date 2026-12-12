@@ -6,24 +6,33 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
 mkdir bin tree
-for dependency in awk cat dirname find tail; do
+export CALLS=$work/calls
+for dependency in awk cat dirname find tail python3; do
     ln -s "$(command -v "$dependency")" "bin/$dependency"
 done
 cat > mock <<'MOCK'
 #!/bin/bash
 set -eu
+printf '%s %s\n' "${0##*/}" "$*" >> "$CALLS"
 case ${0##*/} in
     sshd)
         [[ $* == '-T' ]] || exit 99
         printf 'permitrootlogin %s\nport 22\nport 2222\n' "${ROOT_LOGIN:-no}"
         ;;
     ufw)
-        [[ $* == 'status verbose' ]] || exit 99
-        printf 'Status: active\n'
+        case $* in
+            'status verbose') printf 'Status: active\n' ;;
+            'allow 443/tcp'|'delete allow 443/tcp'|'prepend deny from 2001:db8::1') ;;
+            *) exit 99 ;;
+        esac
         ;;
     systemctl)
-        [[ $* == 'list-units --type=service --state=running --no-pager --plain' ]] || exit 99
-        printf 'example.service loaded active running\n'
+        case $* in
+            'list-units --type=service --state=running --no-pager --plain')
+                printf 'example.service loaded active running\n' ;;
+            'restart --no-pager -- example.service') exit "${SERVICE_EXIT:-0}" ;;
+            *) exit 99 ;;
+        esac
         ;;
     ss|netstat)
         [[ $* == '-lntup' ]] || exit 99
@@ -36,8 +45,12 @@ case ${0##*/} in
         exit "${JOURNAL_EXIT:-0}"
         ;;
     apt-get)
-        [[ $* == '--simulate upgrade' ]] || exit 99
-        printf 'APT fixture\n'
+        case $* in
+            '--simulate upgrade') printf 'APT fixture\n' ;;
+            update) exit "${REFRESH_EXIT:-0}" ;;
+            upgrade) exit "${UPGRADE_EXIT:-0}" ;;
+            *) exit 99 ;;
+        esac
         ;;
     dnf)
         [[ $* == '--cacheonly check-update' ]] || exit 99
@@ -123,6 +136,56 @@ fi
 
 run 0 updates
 contains 'APT fixture'
+printf '' > "$CALLS"
+run 0 manage updates
+contains 'apt-get update'
+contains 'apt-get upgrade'
+[[ ! -s $CALLS ]]
+REFRESH_EXIT=42 run 2 manage --apply updates
+contains 'exit 42'
+[[ $(<"$CALLS") == 'apt-get update' ]]
+printf '' > "$CALLS"
+UPGRADE_EXIT=42 run 2 manage --apply updates
+[[ $(<"$CALLS") == $'apt-get update\napt-get upgrade' ]]
+
+printf '' > "$CALLS"
+run 2 manage --apply service restart example.service
+run 2 manage --apply --local-console service restart --malicious.service
+SSH_CONNECTION='192.0.2.1 12000 192.0.2.2 22' run 2 manage --apply --local-console service restart example.service
+[[ ! -s $CALLS ]]
+run 0 manage --apply --local-console service restart example.service
+SERVICE_EXIT=4 run 2 manage --apply --local-console service restart example.service
+contains 'exit 4'
+
+printf '' > "$CALLS"
+run 2 manage --apply firewall allow-port tcp -1
+run 2 manage --apply firewall allow-port tcp 65536
+run 2 manage --apply firewall block-ip 2001:db8::%eth0
+run 2 manage --apply firewall remove-port tcp 443
+run 0 manage firewall remove-port tcp 443
+contains 'ufw delete allow 443/tcp'
+[[ ! -s $CALLS ]]
+run 0 manage --apply firewall allow-port tcp 443
+run 0 manage --apply --local-console firewall remove-port tcp 443
+run 0 manage --apply --local-console firewall block-ip 2001:0db8::1
+[[ $(<"$CALLS") == $'ufw allow 443/tcp\nufw delete allow 443/tcp\nufw prepend deny from 2001:db8::1' ]]
+
+chmod 0777 ./-target
+run 0 manage permissions -target
+[[ $(stat -c '%a' ./-target) == 777 ]]
+run 0 manage --apply permissions -target
+run 0 manage --apply permissions -target
+[[ $(stat -c '%a' ./-target) == 775 ]]
+ln -s ./-target link
+mkfifo pipe
+run 2 manage --apply permissions link
+run 2 manage --apply permissions pipe
+run 2 manage --apply permissions 'symlink/space name'
+run 2 manage --apply permissions tree/../-target
+chmod 4777 ./-target
+run 2 manage --apply permissions -target
+[[ $(stat -c '%a' ./-target) == 4777 ]]
+
 rm bin/apt-get
 run 0 updates
 UPDATE_EXIT=1 run 2 updates
@@ -131,4 +194,4 @@ contains '[updates]'
 rm bin/systemctl
 run 2 audit tree
 contains '[updates]'
-printf 'Check fixtures passed.\n'
+printf 'Check and admin fixtures passed.\n'

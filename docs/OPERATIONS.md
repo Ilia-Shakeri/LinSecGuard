@@ -1,0 +1,26 @@
+# Operations
+
+## Plan and apply
+
+Work from a trusted checkout. Read the audit before applying changes. Each invocation targets one service, file, or firewall rule. Package upgrades follow the package manager's own prompts and results.
+
+| Dry run | Effect with `--apply` after `manage` |
+| --- | --- |
+| `manage service status example.service` | Read detailed systemd unit status. |
+| `manage service enable example.service` | Enable the unit at boot. |
+| `manage service restart example.service` | Restart the named unit. Use `--local-console` after `--apply`. The same rule covers `stop` and `disable`. |
+| `manage permissions './shared file'` | Clear the world-write bit. Requires Python 3 and mounted procfs. Review set-ID files separately. |
+| `manage firewall allow-port tcp 443` | Add one UFW allow rule using an explicit protocol. |
+| `manage firewall remove-port tcp 443` | Delete the matching UFW allow rule. The rest of the rules still decide access. Use `--local-console`. |
+| `manage firewall block-ip 192.0.2.10` | Prepend a UFW source deny for one address. Requires Python 3 and `--local-console`. |
+| `manage updates` | Refresh and upgrade with APT, refresh and upgrade with DNF, or upgrade with YUM. Review the native prompt. |
+
+Use the local console flag only when you have console access. The script also rejects these restricted actions when it sees SSH session variables. Elevation tools can remove those variables, so keep console access through the change and verification.
+
+After a firewall change, review `firewall` and verify the intended client can still connect. Review UFW rules in order before undoing a change. Check package manager output after an upgrade. If a command fails, inspect the host state before retrying because native commands can make partial changes.
+
+## SSH and firewall setup
+
+Use your distro's OpenSSH and firewall tools for installation, network policy, daemon configuration, and reboot. Review effective OpenSSH defaults and any connection-specific `Match` rules. When changing SSH access, keep a working session and console, verify the configuration with `sshd -t`, and test a separate connection before closing the original session. [OpenSSH manual](https://man.openbsd.org/sshd.8)
+
+The firewall check uses the first installed tool in this order: UFW, firewalld, nftables, iptables with ip6tables. On a host with multiple firewall tools, inspect the active rules with the host's own tools as well. The write commands use UFW only and leave its activation state as-is.

@@ -25,4 +25,10 @@ Use Bash 4+ on Linux. Each command reports a missing dependency or failed inspec
 
 The default settings file is `LinSecGuard.conf` next to the script. Use `--config FILE` before the command to choose another. Set `SSH_PORT` to an expected port or leave it blank. An older `LOG_FILE` entry is accepted for migration.
 
+## Host changes
+
+`manage` prints a dry run. Add `--apply` to run a change with your current permissions. For example, inspect `bash LinSecGuard.sh manage permissions './shared file'` before applying it with `bash LinSecGuard.sh manage --apply permissions './shared file'`. The file action uses Python 3 and Linux procfs. It removes only the world-write bit from a regular file and rejects symlinks.
+
+The CLI can also manage a named systemd service, adjust individual UFW rules, and run a package manager upgrade. Service stops, restarts, disables, UFW allow-rule removal, and source blocks require a local console and `--local-console`. Keep using the host tools for SSH edits, firewall setup, and reboot decisions. See [operations](docs/OPERATIONS.md).
+
 Run `bash tests/checks.sh` on Linux for fixture tests. See the [upgrade map](ROADMAP.md) and [MIT license](LICENSE).

@@ -16,6 +16,7 @@ jobs:
       - name: Bash syntax
         run: |
           bash -n LinSecGuard.sh
+          bash -n lib/admin.sh
           bash -n tests/checks.sh
       - name: Check fixtures
         run: bash tests/checks.sh

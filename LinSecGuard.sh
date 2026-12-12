@@ -210,6 +210,13 @@ Commands
   audit [PATH]          Run all seven checks
   help                  Show this help
 
+Changes (dry run unless --apply is passed)
+  manage [--apply] [--local-console] service ACTION UNIT.service
+  manage [--apply] [--local-console] firewall allow-port|remove-port tcp|udp PORT
+  manage [--apply] [--local-console] firewall block-ip ADDRESS
+  manage [--apply] permissions FILE
+  manage [--apply] updates
+
 Check exit codes: 0 completed, 1 findings, 2 incomplete or invalid use.
 HELP
 }
@@ -275,6 +282,11 @@ main() {
             else
                 die 'Use auth or auth user|ip VALUE'
             fi
+            ;;
+        manage)
+            # shellcheck source=lib/admin.sh
+            source "$script_dir/lib/admin.sh" || { die 'Could not load admin commands'; return; }
+            manage "$@"
             ;;
         *) die "Unknown command: $subcommand. See --help." ;;
     esac
