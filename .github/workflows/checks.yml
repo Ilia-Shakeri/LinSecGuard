@@ -158,9 +158,6 @@ jobs:
             echo 'Smoke service remained active' >&2
             exit 1
           fi
-      - name: Measure the controlled fleet pilot
-        run: python3 scripts/pilot.py
-
           port=56381
           sudo bash LinSecGuard.sh manage --apply firewall allow-port tcp "$port"
           sudo ufw show added > "$RUNNER_TEMP/ufw-added"
@@ -171,3 +168,5 @@ jobs:
             echo 'Smoke rule remained configured' >&2
             exit 1
           fi
+      - name: Measure the controlled fleet pilot
+        run: python3 scripts/pilot.py
